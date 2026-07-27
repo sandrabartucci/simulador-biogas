@@ -160,7 +160,6 @@
   .gen-row .gen-contrib{flex:0 0 auto; white-space:nowrap; font-size:11px;}
   .gen-row .gen-remove{flex:0 0 auto; padding:2px 6px;}
   input[type=number].gen-num{padding:4px 5px; font-size:13px; text-align:center;}
-  .ops-row{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:12px;}
 
   .gen-layout{display:grid; grid-template-columns:0.95fr 1.15fr; gap:16px; align-items:start;}
   .gen-right{position:sticky; top:20px;}
@@ -196,7 +195,7 @@
     <div style="flex:1; min-width:280px;">
       <h1>🌱 Simulador Biogás y Digeridos AB Energía</h1>
       <p class="sub">Basado en tus cargas, potenciales metanogénicos, TRH y reparto real entre biodigestores. Movés las barras y el simulador recalcula biogás, CH4, digerido y generación eléctrica esperada por tanque, en tiempo real.</p>
-      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-26 12:00</p>
+      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 10:00</p>
     </div>
     <a href="https://abenergiasa.com/" target="_blank" rel="noopener" style="flex-shrink:0; display:flex; align-items:center; gap:10px; background:#ffffff; border:1px solid var(--border); border-radius:12px; padding:10px 16px; box-shadow:0 1px 3px rgba(69,69,69,.06); text-decoration:none;">
       <img src="https://abenergiasa.com/themes/ab-energia/assets/images/logo.png" alt="AB Energía S.A." style="height:34px; width:auto; display:block;">
@@ -376,37 +375,23 @@
     </div>
 
     <div class="panel">
-      <h2>🔁 Trasvase y recirculación de digerido</h2>
-      <div class="grid grid-2" style="margin-bottom:14px;">
-        <div><label>Recirculación de digerido líquido hacia P1 (dilución/inóculo, Tn/d)</label><input type="number" id="recircP1" value="10.9" step="0.5"></div>
-        <div><label>Recirculación de digerido líquido hacia P2 (dilución/inóculo, Tn/d)</label><input type="number" id="recircP2" value="12.4" step="0.5"></div>
-        <div><label>Recirculación de digerido líquido hacia S1 (dilución interna, Tn/d)</label><input type="number" id="recircS1" value="33" step="0.5"></div>
-        <div><label>Recirculación de digerido líquido hacia S2 (dilución interna, Tn/d)</label><input type="number" id="recircS2" value="33" step="0.5"></div>
-      </div>
-      <div class="footer-note" style="margin-bottom:14px;">Esta recirculación diluye %ST y aporta poco o nada de CH4, pero es clave para que el TRH y el %ST calculados de P1/P2/S1/S2 se parezcan a los reales de planta. Cargada por defecto con el promedio real de los últimos 14 días.</div>
+      <h2>🔁 Trasvases de digerido entre biodigestores</h2>
       <div class="footer-note" style="margin-bottom:10px;">El caudal trasvasado es automático: se asume que <b>el 100% del digerido teórico que produce cada primario</b> pasa a los secundarios (así funciona la cascada P1/P2 → S1/S2). Lo único que definís acá es a qué secundario va cada uno.</div>
-      <div class="grid grid-2">
-        <div class="substrate-card" style="margin-bottom:0;">
-          <div class="row between"><h3>Reparto desde P1</h3><span class="badge-unit">% del digerido de P1</span></div>
-          <div class="split-row">
-            <div class="split-item S1"><div class="bar-label">→ S1 <span id="tP1S1pctVal">50</span>%</div><input type="range" class="S1" id="tP1S1pct" min="0" max="100" step="1" value="50"></div>
-            <div class="split-item S2"><div class="bar-label">→ S2 <span id="tP1S2pctVal">50</span>%</div><input type="range" class="S2" id="tP1S2pct" min="0" max="100" step="1" value="50" disabled></div>
-          </div>
-        </div>
-        <div class="substrate-card" style="margin-bottom:0;">
-          <div class="row between"><h3>Reparto desde P2</h3><span class="badge-unit">% del digerido de P2</span></div>
-          <div class="split-row">
-            <div class="split-item S1"><div class="bar-label">→ S1 <span id="tP2S1pctVal">50</span>%</div><input type="range" class="S1" id="tP2S1pct" min="0" max="100" step="1" value="50"></div>
-            <div class="split-item S2"><div class="bar-label">→ S2 <span id="tP2S2pctVal">50</span>%</div><input type="range" class="S2" id="tP2S2pct" min="0" max="100" step="1" value="50" disabled></div>
-          </div>
-        </div>
-      </div>
+      <div class="grid grid-2" id="trasvaseBoxes"></div>
+      <div id="trasvaseWarnBox" style="margin-top:10px;"></div>
     </div>
 
     <div class="panel">
       <h2>🔀 Reparto de cada sustrato entre biodigestores</h2>
-      <div class="footer-note" style="margin-bottom:10px;">La carga total de cada sustrato se define en "Simulador de generación". Acá solo ajustás qué % va a P1, P2, S1 y S2 — se reacomodan solas para sumar siempre 100%.</div>
-      <div id="ops-substrates"></div>
+      <div class="footer-note" style="margin-bottom:10px;">La carga total de cada sustrato se define en "Simulador de generación". Acá escribís manualmente el % que va a P1, P2, S1 y S2 de cada sustrato — tienen que sumar 100%, si no te va a avisar.</div>
+      <div class="table-scroll">
+        <table class="char-table">
+          <thead>
+            <tr><th>Sustrato</th><th>Total</th><th>P1</th><th>P2</th><th>S1</th><th>S2</th><th>Suma</th></tr>
+          </thead>
+          <tbody id="ops-substrates"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="panel">
@@ -469,8 +454,14 @@ const DEFAULT_GLOBALS = {
   volP1:3900, volP2:3900, volS1:3900, volS2:3900,
   ch4P1:50, ch4P2:50, ch4S1:55, ch4S2:55,
   densDigerido:1.0, pctSolidos:12, potDigerido:0,
-  tP1S1pct:50, tP2S1pct:50,
-  recircP1:10.9, recircP2:12.4, recircS1:33, recircS2:33,
+  // trasvases[origen][destino] = % del digerido teórico de "origen" que pasa a "destino".
+  // Cualquier reactor puede trasvasar a cualquier otro; cada origen debe sumar 100% (o 0% si no trasvasa).
+  trasvases:{
+    P1:{P2:0, S1:50, S2:50},
+    P2:{P1:0, S1:50, S2:50},
+    S1:{P1:0, P2:0, S2:0},
+    S2:{P1:0, P2:0, S1:0},
+  },
   ratioLiqEstiercol:1, ratioLiqOrujoCorral:1, ratioLiqGrasa:1,
   ratioAguaEstiercol:0, ratioAguaOrujoCorral:0, ratioAguaGrasa:0,
 };
@@ -483,7 +474,13 @@ let subCounter = 0;
 // escenario guardado con una versión anterior del simulador, que puede no tener
 // todos los campos actuales).
 function sanitizeGlobals(g){
-  return Object.assign({}, DEFAULT_GLOBALS, g||{});
+  const merged = Object.assign({}, DEFAULT_GLOBALS, g||{});
+  const given = (g && g.trasvases) || {};
+  merged.trasvases = {};
+  REACTORS.forEach(r=>{
+    merged.trasvases[r] = Object.assign({}, DEFAULT_GLOBALS.trasvases[r], given[r]||{});
+  });
+  return merged;
 }
 function sanitizeSubstrate(s, idx){
   const base = {
@@ -592,59 +589,43 @@ function renderOpsSubstrates(){
   const container = $('ops-substrates');
   container.innerHTML = '';
   substrates.filter(s=>!s.hidden).forEach(s=>{
-    const row = document.createElement('div');
-    row.className = 'ops-row';
+    const row = document.createElement('tr');
+    row.className = 'ops-row sub-row';
     row.dataset.subId = s.id;
     row.innerHTML = `
-      <div class="row between">
-        <h3>${s.name}</h3>
-        <span class="pill">Total: <span class="ops-total-val">${s.total.toFixed(1)}</span> ${s.unit}/d</span>
-      </div>
-      <div class="split-row">
-        ${REACTORS.map(r=>`
-          <div class="split-item ${r}">
-            <div class="bar-label">${r}</div>
-            <div class="row" style="justify-content:center; gap:3px;">
-              <input type="number" class="pctNum" data-field="splitnum-${r}" min="0" max="100" step="0.1" value="${s.split[r].toFixed(1)}">
-              <span style="font-size:11px; color:var(--muted);">%</span>
-            </div>
-            <input type="range" class="${r}" data-field="split-${r}" min="0" max="100" step="1" value="${s.split[r]}" style="margin-top:5px;">
-            <div class="tn-out">${(s.total*s.split[r]/100).toFixed(1)} ${s.unit}/d</div>
-          </div>`).join('')}
-      </div>
+      <td>${s.name}</td>
+      <td class="ops-total-cell" style="white-space:nowrap; color:var(--muted); font-size:11.5px;">${s.total.toFixed(1)} ${s.unit}/d</td>
+      ${REACTORS.map(r=>`<td><input type="number" class="pctNum" data-field="${r}" min="0" max="100" step="0.1" value="${s.split[r].toFixed(1)}"></td>`).join('')}
+      <td class="ops-sum-cell" style="white-space:nowrap; font-weight:700;">100.0%</td>
     `;
     container.appendChild(row);
     REACTORS.forEach(r=>{
-      const rangeEl = row.querySelector(`[data-field=split-${r}]`);
-      const numEl = row.querySelector(`[data-field=splitnum-${r}]`);
-      const handler = e => {
-        rebalanceSplit(s.split, r, parseFloat(e.target.value)||0);
-        syncOpsSplitUI(row, s);
+      const inp = row.querySelector(`[data-field="${r}"]`);
+      inp.addEventListener('input', e=>{
+        s.split[r] = Math.max(0, Math.min(100, parseFloat(e.target.value)||0));
+        updateOpsSumUI(row, s);
         compute();
-      };
-      rangeEl.addEventListener('input', handler);
-      numEl.addEventListener('input', handler);
+      });
     });
+    updateOpsSumUI(row, s);
   });
 }
 
-function syncOpsSplitUI(row, s){
-  row.querySelector('.ops-total-val').textContent = s.total.toFixed(1);
-  REACTORS.forEach(r=>{
-    const item = row.querySelector(`.split-item.${r}`);
-    item.querySelector('input[type=range]').value = s.split[r];
-    const numEl = item.querySelector('input[type=number]');
-    if (document.activeElement !== numEl) numEl.value = s.split[r].toFixed(1);
-    item.querySelector('.tn-out').textContent = `${(s.total*s.split[r]/100).toFixed(1)} ${s.unit}/d`;
-  });
+function updateOpsSumUI(row, s){
+  row.querySelector('.ops-total-cell').textContent = `${s.total.toFixed(1)} ${s.unit}/d`;
+  const sum = REACTORS.reduce((a,r)=>a+(s.split[r]||0),0);
+  const cell = row.querySelector('.ops-sum-cell');
+  const valid = Math.abs(sum-100) <= 0.5;
+  cell.textContent = valid ? `${sum.toFixed(1)}%` : `${sum.toFixed(1)}% ⚠️`;
+  cell.style.color = valid ? 'var(--text)' : 'var(--warn)';
 }
 
-// refresca en Ops los totales/tn-por-bio cuando el total cambia desde la solapa de Generación
+// refresca en Ops los totales cuando el total cambia desde la solapa de Generación
 function refreshOpsFromTotals(){
   document.querySelectorAll('#ops-substrates .ops-row').forEach(row=>{
     const s = substrates.find(x=>x.id===row.dataset.subId);
     if (!s) return;
-    syncOpsSplitUI(row, s);
+    updateOpsSumUI(row, s);
   });
 }
 function refreshGenFromTotals(){
@@ -654,20 +635,6 @@ function refreshGenFromTotals(){
     const num = row.querySelector('.gen-total-num');
     if (document.activeElement !== num) num.value = s.total;
   });
-}
-
-// locked-sum rebalance across 4 sliders
-function rebalanceSplit(split, changedKey, newValue){
-  newValue = Math.max(0, Math.min(100, newValue));
-  const others = REACTORS.filter(k=>k!==changedKey);
-  const remaining = 100 - newValue;
-  const othersSum = others.reduce((a,k)=>a+split[k],0);
-  if (othersSum <= 0.0001){
-    others.forEach(k=> split[k] = remaining/others.length);
-  } else {
-    others.forEach(k=> split[k] = split[k]/othersSum*remaining);
-  }
-  split[changedKey] = newValue;
 }
 
 // ---------- RENDER: TAB CARACTERIZACIÓN (tabla) ----------
@@ -702,7 +669,56 @@ function renderCharSubstrates(){
 function renderAll(){
   safeCall(renderGenSubstrates, 'Simulador de generación');
   safeCall(renderOpsSubstrates, 'Parámetros operativos');
+  safeCall(renderTrasvaseBoxes, 'Trasvases entre biodigestores');
   safeCall(renderCharSubstrates, 'Caracterización de sustratos');
+}
+
+// ---------- RENDER: TRASVASES ENTRE BIODIGESTORES ----------
+function renderTrasvaseBoxes(){
+  const cont = $('trasvaseBoxes');
+  cont.innerHTML = '';
+  REACTORS.forEach(r=>{
+    const others = REACTORS.filter(x=>x!==r);
+    const box = document.createElement('div');
+    box.className = 'substrate-card';
+    box.style.marginBottom = '0';
+    box.innerHTML = `
+      <div class="row between"><h3>Trasvases desde ${r}</h3><span class="badge-unit">% del digerido de ${r}</span></div>
+      <div class="row" style="gap:10px; margin-top:10px;">
+        ${others.map(d=>`
+          <div style="flex:1;">
+            <label style="text-align:center;">→ ${d}</label>
+            <div class="row" style="justify-content:center; gap:3px;">
+              <input type="number" class="pctNum trasvase-input" data-dest="${d}" min="0" max="100" step="1" value="${(globals.trasvases[r][d]||0).toFixed(0)}">
+              <span style="font-size:11px; color:var(--muted);">%</span>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="trasvase-sum-note" style="font-size:11px; margin-top:8px; color:var(--muted);">Suma: <span class="sum-val">0</span>% <span class="sum-msg"></span></div>
+    `;
+    cont.appendChild(box);
+    box.querySelectorAll('.trasvase-input').forEach(inp=>{
+      inp.addEventListener('input', e=>{
+        const dest = e.target.dataset.dest;
+        globals.trasvases[r][dest] = Math.max(0, Math.min(100, parseFloat(e.target.value)||0));
+        updateTrasvaseSumUI(box, r);
+        compute();
+      });
+    });
+    updateTrasvaseSumUI(box, r);
+  });
+}
+
+function updateTrasvaseSumUI(box, r){
+  const sum = Object.values(globals.trasvases[r]).reduce((a,v)=>a+(v||0),0);
+  const note = box.querySelector('.trasvase-sum-note');
+  const sumEl = box.querySelector('.sum-val');
+  const msgEl = box.querySelector('.sum-msg');
+  sumEl.textContent = sum.toFixed(1);
+  const valid = sum <= 0.05 || Math.abs(sum-100) <= 0.5;
+  note.style.color = valid ? 'var(--muted)' : 'var(--warn)';
+  note.style.fontWeight = valid ? '400' : '700';
+  msgEl.textContent = valid ? '' : (sum < 100 ? '— falta para llegar a 100%' : '— supera el 100%, ajustá los valores');
 }
 
 // vincula una barra <input range> con un <input number> para el mismo valor global, en ambas direcciones
@@ -731,7 +747,6 @@ function bindGlobals(){
     ['volP1','volP1'],['volP2','volP2'],['volS1','volS1'],['volS2','volS2'],
     ['ch4P1','ch4P1'],['ch4P2','ch4P2'],['ch4S1','ch4S1'],['ch4S2','ch4S2'],
     ['densDigerido','densDigerido'],['pctSolidos','pctSolidos'],['potDigerido','potDigerido'],
-    ['recircP1','recircP1'],['recircP2','recircP2'],['recircS1','recircS1'],['recircS2','recircS2'],
     ['ratioLiqEstiercol','ratioLiqEstiercol'],['ratioLiqOrujoCorral','ratioLiqOrujoCorral'],['ratioLiqGrasa','ratioLiqGrasa'],
     ['ratioAguaEstiercol','ratioAguaEstiercol'],['ratioAguaOrujoCorral','ratioAguaOrujoCorral'],['ratioAguaGrasa','ratioAguaGrasa'],
   ];
@@ -748,21 +763,6 @@ function bindGlobals(){
   // rendimiento y eficiencia de motores: barra + campo numérico tipeable, sincronizados
   bindSliderWithNumber('rendimiento', 'rendimientoNum', 'rendimiento');
   bindSliderWithNumber('efMotor', 'efMotorNum', 'efMotor');
-
-  $('tP1S1pct').addEventListener('input', e=>{
-    globals.tP1S1pct = parseFloat(e.target.value)||0;
-    $('tP1S1pctVal').textContent = globals.tP1S1pct.toFixed(0);
-    $('tP1S2pctVal').textContent = (100-globals.tP1S1pct).toFixed(0);
-    $('tP1S2pct').value = 100-globals.tP1S1pct;
-    compute();
-  });
-  $('tP2S1pct').addEventListener('input', e=>{
-    globals.tP2S1pct = parseFloat(e.target.value)||0;
-    $('tP2S1pctVal').textContent = globals.tP2S1pct.toFixed(0);
-    $('tP2S2pctVal').textContent = (100-globals.tP2S1pct).toFixed(0);
-    $('tP2S2pct').value = 100-globals.tP2S1pct;
-    compute();
-  });
 }
 
 function refreshGlobalInputsFromState(){
@@ -771,7 +771,6 @@ function refreshGlobalInputsFromState(){
     ['volP1','volP1'],['volP2','volP2'],['volS1','volS1'],['volS2','volS2'],
     ['ch4P1','ch4P1'],['ch4P2','ch4P2'],['ch4S1','ch4S1'],['ch4S2','ch4S2'],
     ['densDigerido','densDigerido'],['pctSolidos','pctSolidos'],['potDigerido','potDigerido'],
-    ['recircP1','recircP1'],['recircP2','recircP2'],['recircS1','recircS1'],['recircS2','recircS2'],
     ['ratioLiqEstiercol','ratioLiqEstiercol'],['ratioLiqOrujoCorral','ratioLiqOrujoCorral'],['ratioLiqGrasa','ratioLiqGrasa'],
     ['ratioAguaEstiercol','ratioAguaEstiercol'],['ratioAguaOrujoCorral','ratioAguaOrujoCorral'],['ratioAguaGrasa','ratioAguaGrasa'],
   ];
@@ -781,10 +780,48 @@ function refreshGlobalInputsFromState(){
   });
   $('rendimiento').value = globals.rendimiento; $('rendimientoNum').value = globals.rendimiento;
   $('efMotor').value = globals.efMotor; $('efMotorNum').value = globals.efMotor;
-  $('tP1S1pct').value = globals.tP1S1pct; $('tP1S1pctVal').textContent = globals.tP1S1pct;
-  $('tP1S2pctVal').textContent = 100-globals.tP1S1pct; $('tP1S2pct').value = 100-globals.tP1S1pct;
-  $('tP2S1pct').value = globals.tP2S1pct; $('tP2S1pctVal').textContent = globals.tP2S1pct;
-  $('tP2S2pctVal').textContent = 100-globals.tP2S1pct; $('tP2S2pct').value = 100-globals.tP2S1pct;
+}
+
+// resuelve un sistema lineal cuadrado M·x = b (Gauss-Jordan con pivoteo parcial).
+// devuelve null si el sistema es singular (p. ej. un circuito cerrado de trasvases sin salida).
+function solveLinearSystem(M, b){
+  const n = b.length;
+  const A = M.map(row=>row.slice());
+  const x = b.slice();
+  for (let col=0; col<n; col++){
+    let pivotRow = col, maxVal = Math.abs(A[col][col]);
+    for (let r=col+1; r<n; r++){
+      if (Math.abs(A[r][col]) > maxVal){ maxVal = Math.abs(A[r][col]); pivotRow = r; }
+    }
+    if (maxVal < 1e-9) return null;
+    if (pivotRow !== col){
+      [A[col], A[pivotRow]] = [A[pivotRow], A[col]];
+      [x[col], x[pivotRow]] = [x[pivotRow], x[col]];
+    }
+    const pivot = A[col][col];
+    for (let j=col; j<n; j++) A[col][j] /= pivot;
+    x[col] /= pivot;
+    for (let r=0; r<n; r++){
+      if (r===col) continue;
+      const factor = A[r][col];
+      if (factor===0) continue;
+      for (let j=col; j<n; j++) A[r][j] -= factor*A[col][j];
+      x[r] -= factor*x[col];
+    }
+  }
+  return x;
+}
+
+// valida que cada reactor que trasvasa (origen) sume 100% entre sus destinos (o 0% si no trasvasa)
+function getTrasvaseIssues(){
+  const issues = [];
+  REACTORS.forEach(r=>{
+    const sum = REACTORS.filter(x=>x!==r).reduce((a,d)=>a+((globals.trasvases[r]&&globals.trasvases[r][d])||0),0);
+    if (sum > 0.05 && Math.abs(sum-100) > 0.5){
+      issues.push(`⚠️ Los trasvases desde ${r} suman ${fmt(sum,1)}% — tienen que sumar 100% (o quedar en 0% si ${r} no trasvasa a otros).`);
+    }
+  });
+  return issues;
 }
 
 // ---------- CÁLCULO ----------
@@ -813,14 +850,7 @@ function compute(){
 
   const stDigeridoAprox = 9;
   const svDigeridoAprox = 6;
-  acc.P1.massTn += globals.recircP1;
-  acc.P1.svKg += globals.recircP1*1000*(svDigeridoAprox/100);
-  acc.P1.stNum += globals.recircP1*stDigeridoAprox;
-  acc.P1.ch4Est += globals.recircP1*globals.potDigerido;
-  acc.P2.massTn += globals.recircP2;
-  acc.P2.svKg += globals.recircP2*1000*(svDigeridoAprox/100);
-  acc.P2.stNum += globals.recircP2*stDigeridoAprox;
-  acc.P2.ch4Est += globals.recircP2*globals.potDigerido;
+  const dens = globals.densDigerido || 1;
 
   function reactorGasAndDigest(r, massInTn, ch4Est){
     // ch4Est acá ya viene multiplicado por rendFrac (rendimiento de conversión aplicado).
@@ -831,58 +861,69 @@ function compute(){
     const co2 = biogas - ch4Est;
     const massGasTn = (ch4Est*0.657 + co2*1.8)/1000;
     const digeridoTn = Math.max(0, massInTn - massGasTn);
-    const digeridoM3 = digeridoTn / (globals.densDigerido||1);
+    const digeridoM3 = digeridoTn / dens;
     return {ch4Est, biogas, massGasTn, digeridoTn, digeridoM3};
   }
 
-  const resP1_pre = reactorGasAndDigest('P1', acc.P1.massTn, acc.P1.ch4Est*rendFrac);
-  const resP2_pre = reactorGasAndDigest('P2', acc.P2.massTn, acc.P2.ch4Est*rendFrac);
+  // "D0": digerido que produciría cada reactor si sólo recibiera su propia carga directa de sustratos
+  // (sin trasvases entrantes de otros reactores). Sirve como término independiente del sistema.
+  const D0 = {}, Kfac = {};
+  REACTORS.forEach(r=>{
+    const pre = reactorGasAndDigest(r, acc[r].massTn, acc[r].ch4Est*rendFrac);
+    D0[r] = pre.digeridoM3;
+    const ch4pct = globals[`ch4${r}`]/100;
+    Kfac[r] = ch4pct>0 ? (0.657 + 1.8*(1/ch4pct - 1))/1000 : 0;
+  });
 
-  // el 100% del digerido teórico de cada primario pasa a los secundarios (cascada P1/P2 -> S1/S2)
-  const transP1 = resP1_pre.digeridoM3;
-  const transP2 = resP2_pre.digeridoM3;
-  const transP1_S1 = transP1 * (globals.tP1S1pct/100);
-  const transP1_S2 = transP1 * (1-globals.tP1S1pct/100);
-  const transP2_S1 = transP2 * (globals.tP2S1pct/100);
-  const transP2_S2 = transP2 * (1-globals.tP2S1pct/100);
+  // Resuelve el sistema de trasvases entre reactores (permite cualquier combinación P1/P2/S1/S2,
+  // incluso encadenada): X = D0 + A·X  =>  (I - A)·X = D0
+  const idx = {P1:0,P2:1,S1:2,S2:3};
+  const Amat = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+  const bvec = REACTORS.map(r=>D0[r]);
+  REACTORS.forEach(r=>{
+    const Cr = 1 - Kfac[r]*rendFrac*globals.potDigerido;
+    REACTORS.forEach(j=>{
+      if (j===r) return;
+      const frac = (globals.trasvases[j] && globals.trasvases[j][r]) ? globals.trasvases[j][r]/100 : 0;
+      Amat[idx[r]][idx[j]] = Cr*frac;
+    });
+  });
+  const Mmat = Amat.map((row,i)=> row.map((v,j)=> (i===j?1:0) - v));
+  const solved = solveLinearSystem(Mmat, bvec);
+  const trasvaseIssues = getTrasvaseIssues();
+  const digeridoM3ByReactor = {};
+  if (!solved){
+    trasvaseIssues.push('⚠️ Esta combinación de trasvases forma un circuito cerrado sin salida (el digerido circularía sin fin entre reactores). Ajustá los porcentajes para que no se forme un ciclo que devuelva el 100%.');
+    REACTORS.forEach(r=> digeridoM3ByReactor[r] = D0[r]);
+  } else {
+    REACTORS.forEach(r=> digeridoM3ByReactor[r] = Math.max(0, solved[idx[r]]));
+  }
 
-  const transInS1_m3 = transP1_S1 + transP2_S1;
-  const transInS2_m3 = transP1_S2 + transP2_S2;
-  const transInS1_Tn = transInS1_m3 * (globals.densDigerido||1);
-  const transInS2_Tn = transInS2_m3 * (globals.densDigerido||1);
+  // recalcula masa/CH4/SV/ST final de cada reactor incluyendo lo que recibe por trasvase de otros
+  const results = {};
+  REACTORS.forEach(r=>{
+    let massTn = acc[r].massTn, ch4Raw = acc[r].ch4Est, svKg = acc[r].svKg, stNum = acc[r].stNum;
+    REACTORS.forEach(j=>{
+      if (j===r) return;
+      const frac = (globals.trasvases[j] && globals.trasvases[j][r]) ? globals.trasvases[j][r]/100 : 0;
+      if (frac<=0) return;
+      const transTn = digeridoM3ByReactor[j]*frac*dens;
+      massTn += transTn;
+      ch4Raw += transTn*globals.potDigerido;
+      svKg += transTn*1000*(svDigeridoAprox/100);
+      stNum += transTn*stDigeridoAprox;
+    });
+    const res = reactorGasAndDigest(r, massTn, ch4Raw*rendFrac);
+    const totalOutFrac = Math.max(0, Math.min(1, REACTORS.filter(x=>x!==r).reduce((a,d)=> a + ((globals.trasvases[r] && globals.trasvases[r][d]) ? globals.trasvases[r][d]/100 : 0), 0)));
+    results[r] = {
+      massTn, svKg, stNum, ...res,
+      transOut: res.digeridoM3*totalOutFrac,
+      finalExport: Math.max(0, res.digeridoM3*(1-totalOutFrac)),
+    };
+  });
 
-  acc.S1.massTn += transInS1_Tn;
-  acc.S1.ch4Est += transInS1_Tn * globals.potDigerido;
-  acc.S1.svKg += transInS1_Tn*1000*(svDigeridoAprox/100);
-  acc.S1.stNum += transInS1_Tn*stDigeridoAprox;
-
-  acc.S2.massTn += transInS2_Tn;
-  acc.S2.ch4Est += transInS2_Tn * globals.potDigerido;
-  acc.S2.svKg += transInS2_Tn*1000*(svDigeridoAprox/100);
-  acc.S2.stNum += transInS2_Tn*stDigeridoAprox;
-
-  acc.S1.massTn += globals.recircS1;
-  acc.S1.ch4Est += globals.recircS1*globals.potDigerido;
-  acc.S1.svKg += globals.recircS1*1000*(svDigeridoAprox/100);
-  acc.S1.stNum += globals.recircS1*stDigeridoAprox;
-  acc.S2.massTn += globals.recircS2;
-  acc.S2.ch4Est += globals.recircS2*globals.potDigerido;
-  acc.S2.svKg += globals.recircS2*1000*(svDigeridoAprox/100);
-  acc.S2.stNum += globals.recircS2*stDigeridoAprox;
-
-  const resS1 = reactorGasAndDigest('S1', acc.S1.massTn, acc.S1.ch4Est*rendFrac);
-  const resS2 = reactorGasAndDigest('S2', acc.S2.massTn, acc.S2.ch4Est*rendFrac);
-
-  const results = {
-    P1: {...acc.P1, ...resP1_pre, transOut: transP1, finalExport: Math.max(0,resP1_pre.digeridoM3-transP1)},
-    P2: {...acc.P2, ...resP2_pre, transOut: transP2, finalExport: Math.max(0,resP2_pre.digeridoM3-transP2)},
-    S1: {...acc.S1, ...resS1},
-    S2: {...acc.S2, ...resS2},
-  };
-
-  // balance de digerido final: total / sólido separado / líquido separado
-  const recircTotalM3 = (globals.recircP1+globals.recircP2+globals.recircS1+globals.recircS2)/(globals.densDigerido||1);
-  const digeridoFinal = Math.max(0, results.P1.finalExport + results.P2.finalExport + results.S1.digeridoM3 + results.S2.digeridoM3 - recircTotalM3);
+  // balance de digerido final: lo que cada reactor NO trasvasa a otro queda como digerido final de planta
+  const digeridoFinal = Math.max(0, REACTORS.reduce((a,r)=>a+results[r].finalExport,0));
   const solidos = digeridoFinal*(globals.pctSolidos/100);
   const liquido = digeridoFinal - solidos;
 
@@ -906,6 +947,10 @@ function compute(){
   safeCall(()=>updateGenContribReadouts(subContrib), 'Aporte de CH4 por sustrato');
   safeCall(refreshOpsFromTotals, 'Sincronización de reparto (Parámetros operativos)');
   safeCall(refreshGenFromTotals, 'Sincronización de cargas (Simulador de generación)');
+  safeCall(()=>{
+    const box = $('trasvaseWarnBox');
+    if (box) box.innerHTML = trasvaseIssues.length ? `<div class="warn-box">${trasvaseIssues.join('<br>')}</div>` : '';
+  }, 'Validación de trasvases');
   return results;
 }
 
@@ -948,7 +993,7 @@ function renderReactorCards(results){
       <div class="metric"><span class="m-label">CH4 esperado</span><span class="m-val">${fmt(ch4Applied)} Nm³/d</span></div>
       <div class="metric"><span class="m-label">Biogás esperado</span><span class="m-val">${fmt(d.biogas)} Nm³/d</span></div>
       <div class="metric"><span class="m-label">Digerido retirado</span><span class="m-val">${fmt(d.digeridoM3)} m³/d</span></div>
-      ${r.startsWith('P') ? `<div class="metric"><span class="m-label">→ trasvasado a secundarios (100%)</span><span class="m-val">${fmt(d.transOut)} m³/d</span></div>` : ''}
+      ${d.transOut>0.01 ? `<div class="metric"><span class="m-label">→ trasvasado a otros biodigestores</span><span class="m-val">${fmt(d.transOut)} m³/d</span></div>` : ''}
     `;
     cont.appendChild(div);
   });
