@@ -195,7 +195,7 @@
     <div style="flex:1; min-width:280px;">
       <h1>🌱 Simulador Biogás y Digeridos AB Energía</h1>
       <p class="sub">Basado en tus cargas, potenciales metanogénicos, TRH y reparto real entre biodigestores. Movés las barras y el simulador recalcula biogás, CH4, digerido y generación eléctrica esperada por tanque, en tiempo real.</p>
-      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 11:00</p>
+      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 11:30</p>
     </div>
     <a href="https://abenergiasa.com/" target="_blank" rel="noopener" style="flex-shrink:0; display:flex; align-items:center; gap:10px; background:#ffffff; border:1px solid var(--border); border-radius:12px; padding:10px 16px; box-shadow:0 1px 3px rgba(69,69,69,.06); text-decoration:none;">
       <img src="https://abenergiasa.com/themes/ab-energia/assets/images/logo.png" alt="AB Energía S.A." style="height:34px; width:auto; display:block;">
@@ -1074,13 +1074,14 @@ function getMostRecentScenarioName(map){
 function refreshScenarioSelect(selectName){
   const sel = $('scenarioSelect');
   const names = Object.keys(loadScenariosMap()).sort((a,b)=>a.localeCompare(b));
-  // siempre hay una opción neutra primero: al entrar a la página (o después de borrar un escenario)
-  // lo que se ve en pantalla son las cargas actuales/por defecto, no ningún escenario guardado —
-  // esta opción evita que el desplegable muestre por error un escenario como "seleccionado"
-  // cuando en realidad no se cargó ninguno.
-  const placeholder = '<option value="">— cargas actuales (sin guardar) —</option>';
-  sel.innerHTML = placeholder + names.map(n=>`<option value="${n}">${n}</option>`).join('');
-  sel.value = (selectName && names.includes(selectName)) ? selectName : '';
+  if (names.length === 0){
+    sel.innerHTML = '<option value="">(sin escenarios guardados)</option>';
+    sel.disabled = true;
+  } else {
+    sel.disabled = false;
+    sel.innerHTML = names.map(n=>`<option value="${n}">${n}</option>`).join('');
+    if (selectName && names.includes(selectName)) sel.value = selectName;
+  }
 }
 
 $('btnSave').addEventListener('click', ()=>{
