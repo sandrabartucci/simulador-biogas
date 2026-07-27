@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Producción de Biogás y digerido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3ea; --panel:#ffffff; --panel2:#f1f5ee; --border:#dbe4d7;
+    --text:#454545; --muted:#7c8a7e; --accent:#6fa23d; --accent2:#588233;
+    --p1:#0061a5; --p2:#2aa9a9; --s1:#e2932f; --s2:#8b5fbf;
+    --warn:#d64545; --card-radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:24px; background:linear-gradient(180deg,#ffffff,#f4f7f1 320px, #eef3ea);
+    color:var(--text); font-family:'Raleway','Segoe UI',Roboto,Arial,sans-serif; font-size:14px; line-height:1.45;
+  }
+  h1{font-size:22px; margin:0 0 4px 0;}
+  h2{font-size:16px; margin:0 0 12px 0; color:var(--text); display:flex; align-items:center; gap:8px;}
+  h3{font-size:13.5px; margin:0; color:var(--text);}
+  .sub{color:var(--muted); margin:0 0 22px 0; font-size:13px;}
+  .container{max-width:1180px; margin:0 auto;}
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--card-radius);
+    padding:18px 20px; margin-bottom:18px; box-shadow:0 1px 3px rgba(69,69,69,.06);
+  }
+  .grid{display:grid; gap:14px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  .grid-2{grid-template-columns:repeat(2,1fr);}
+  @media(max-width:900px){ .grid-4,.grid-3,.grid-2{grid-template-columns:1fr 1fr;} }
+  @media(max-width:600px){ .grid-4,.grid-3,.grid-2{grid-template-columns:1fr;} }
+
+  label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+  input[type=number]{
+    width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:6px 8px; font-size:13px;
+  }
+  input[type=date]{
+    width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:6px 8px; font-size:13px; color-scheme:light;
+  }
+  input[type=file]{
+    width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:5px 6px; font-size:12px;
+  }
+  input[type=range]{width:100%; accent-color:var(--accent);}
+  input[type=text]{
+    width:100%; background:transparent; border:none; border-bottom:1px dashed var(--border);
+    color:var(--text); font-size:14px; font-weight:600; padding:2px 0;
+  }
+  select{
+    width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:6px 8px; font-size:13px;
+  }
+  button{
+    background:var(--accent); color:#ffffff; border:none; border-radius:8px; padding:8px 14px;
+    font-size:13px; font-weight:600; cursor:pointer;
+  }
+  button.secondary{background:transparent; color:var(--text); border:1px solid var(--border);}
+  button.small{padding:4px 9px; font-size:12px;}
+  button:hover{filter:brightness(1.08);}
+  .row{display:flex; align-items:center; gap:10px;}
+  .row.between{justify-content:space-between;}
+  .pill{
+    display:inline-flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--border);
+    border-radius:20px; padding:3px 10px; font-size:11.5px; color:var(--muted);
+  }
+  .val{font-variant-numeric:tabular-nums; font-weight:600; color:var(--text);}
+  .substrate-card{
+    background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:12px;
+    transition:opacity .2s;
+  }
+  .substrate-card.hidden-sub{opacity:.4;}
+  .split-row{display:flex; gap:10px; margin-top:10px;}
+  .split-item{flex:1; text-align:center;}
+  .split-item .bar-label{font-size:11px; font-weight:700; margin-bottom:2px;}
+  .split-item.P1 .bar-label{color:var(--p1);}
+  .split-item.P2 .bar-label{color:var(--p2);}
+  .split-item.S1 .bar-label{color:var(--s1);}
+  .split-item.S2 .bar-label{color:var(--s2);}
+  .split-item input[type=range].P1{accent-color:var(--p1);}
+  .split-item input[type=range].P2{accent-color:var(--p2);}
+  .split-item input[type=range].S1{accent-color:var(--s1);}
+  .split-item input[type=range].S2{accent-color:var(--s2);}
+  .split-item .tn-out{font-size:11px; color:var(--muted); margin-top:2px;}
+  .props-row{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:10px;}
+  @media(max-width:900px){ .props-row{grid-template-columns:repeat(3,1fr);} }
+  .reactor-card{
+    border-radius:12px; padding:16px; background:var(--panel2); border:1px solid var(--border);
+  }
+  .reactor-card h3{font-size:15px; margin-bottom:10px;}
+  .reactor-card.P1{border-top:3px solid var(--p1);}
+  .reactor-card.P2{border-top:3px solid var(--p2);}
+  .reactor-card.S1{border-top:3px solid var(--s1);}
+  .reactor-card.S2{border-top:3px solid var(--s2);}
+  .metric{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed rgba(69,69,69,.1); font-size:12.5px;}
+  .metric:last-child{border-bottom:none;}
+  .metric .m-label{color:var(--muted);}
+  .metric .m-val{font-weight:600;}
+  .totals-card{background:linear-gradient(135deg,#7fa83e,#375a22); border:1px solid #4c6e35; border-radius:14px; padding:20px; color:#fff;}
+  .totals-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  @media(max-width:900px){ .totals-grid{grid-template-columns:repeat(2,1fr);} }
+  .big-num{font-size:24px; font-weight:700; color:#eaf7d8;}
+  .big-num .unit{font-size:12px; color:rgba(255,255,255,.75); font-weight:400; margin-left:4px;}
+  .big-label{font-size:11.5px; color:rgba(255,255,255,.75); margin-top:2px;}
+  .compare-row{display:flex; gap:8px; font-size:11px; color:rgba(255,255,255,.75); margin-top:6px;}
+  .warn-box{background:#fdeaea; border:1px solid #f0b8b8; color:#a33232; border-radius:8px; padding:8px 12px; font-size:12px; margin-top:10px;}
+  .flow-diagram{display:flex; flex-direction:column; align-items:center; gap:2px; width:100%;}
+  .flow-box{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.28); border-radius:10px; padding:10px 12px; text-align:center;}
+  .flow-box.flow-main{min-width:150px;}
+  .flow-box.tan{border-color:rgba(255,210,138,.55); background:rgba(255,210,138,.14); padding:8px 8px;}
+  .flow-box.small{padding:8px 8px;}
+  .flow-box .big-num{font-size:19px;}
+  .flow-box.small .big-num{font-size:15px;}
+  .flow-arrow{font-size:20px; line-height:1; color:var(--muted); margin:2px 0;}
+  .flow-arrow.small{font-size:15px; margin:5px 0 3px;}
+  .flow-arrows-pair{display:grid; grid-template-columns:1fr 1fr; width:100%; max-width:380px; text-align:center;}
+  .flow-cols{display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; max-width:380px;}
+  .flow-col{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0;}
+  .flow-col .flow-box{width:100%;}
+  .flow-split{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; width:100%;}
+  .flow-split.small{gap:6px;}
+  .flow-split.small .flow-box{flex:1; min-width:0;}
+  @media(max-width:900px){ .flow-cols, .flow-arrows-pair{max-width:320px;} }
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .footer-note{color:var(--muted); font-size:11.5px; margin-top:18px; line-height:1.6;}
+  .checkbox-row{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);}
+  hr.sep{border:none; border-top:1px solid var(--border); margin:16px 0;}
+  .badge-unit{font-size:10.5px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:1px 6px; color:var(--muted); margin-left:6px;}
+
+  /* TABS */
+  .tabs{display:flex; gap:6px; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:0;}
+  .tab-btn{
+    background:transparent; color:var(--muted); border:none; border-bottom:3px solid transparent;
+    border-radius:0; padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .tab-btn.active{color:var(--accent); border-bottom:3px solid var(--accent);}
+  .tab-btn:hover{color:var(--text);}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+
+  .highlight-box{
+    background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.6); border-radius:10px;
+    padding:10px 12px;
+  }
+  .highlight-num{font-size:30px !important; font-weight:800 !important; color:#eaf7d8 !important;}
+
+  .gen-row{
+    background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:7px 10px; margin-bottom:6px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .gen-row .gen-name{flex:1 1 auto; min-width:78px; font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .gen-row .gen-num{flex:0 0 74px;}
+  .gen-row .gen-unit{flex:0 0 26px; font-size:10.5px; color:var(--muted);}
+  .gen-row .gen-contrib{flex:0 0 auto; white-space:nowrap; font-size:11px;}
+  .gen-row .gen-remove{flex:0 0 auto; padding:2px 6px;}
+  input[type=number].gen-num{padding:4px 5px; font-size:13px; text-align:center;}
+  .ops-row{background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:12px;}
+
+  .gen-layout{display:grid; grid-template-columns:0.95fr 1.15fr; gap:16px; align-items:start;}
+  .gen-right{position:sticky; top:20px;}
+  @media(max-width:980px){ .gen-layout{grid-template-columns:1fr;} .gen-right{position:static;} }
+  .pctNum{width:54px; text-align:center; padding:3px 2px; font-size:12px;}
+  .add-sub-row{display:flex; gap:8px; margin-top:14px; align-items:center;}
+  .add-sub-row select{flex:2;}
+  .add-sub-row button{flex:1; white-space:nowrap;}
+  select.toolbar-select{width:auto; min-width:170px; max-width:230px; display:inline-block; padding:6px 8px; font-size:12px;}
+
+  /* Tabla de caracterización de sustratos */
+  .table-scroll{overflow-x:auto;}
+  table.char-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.char-table th{
+    background:var(--panel2); color:var(--muted); text-align:left; padding:8px 8px;
+    font-size:11px; font-weight:700; border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  table.char-table td{padding:6px 7px; border-bottom:1px solid var(--border); vertical-align:middle;}
+  table.char-table tr.sub-row.hidden-sub{opacity:.45;}
+  table.char-table tr.sub-row:hover{background:rgba(69,69,69,.04);}
+  table.char-table td input[type=text], table.char-table td input[type=number], table.char-table td select{
+    width:100%; min-width:64px; background:var(--panel2); border:1px solid var(--border);
+    border-radius:6px; padding:4px 6px; font-size:12px; color:var(--text);
+  }
+  table.char-table td.name-cell input{min-width:190px; font-weight:600;}
+  table.char-table td button{white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>🌱 Simulador de Producción de Biogás y digerido</h1>
+  <p class="sub">Basado en tus cargas, potenciales metanogénicos, TRH y reparto real entre biodigestores. Movés las barras y el simulador recalcula biogás, CH4, digerido y generación eléctrica esperada por tanque, en tiempo real.</p>
+  <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-24 21:00</p>
+
+  <div class="toolbar">
+    <button id="btnSave" class="secondary small">💾 Guardar escenario con nombre...</button>
+    <select id="scenarioSelect" class="toolbar-select"></select>
+    <button id="btnDeleteScenario" class="secondary small">🗑 Borrar escenario seleccionado</button>
+    <button id="btnExport" class="secondary small">⬇️ Exportar CSV del escenario</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="gen">⚡ Simulador de generación</button>
+    <button class="tab-btn" data-tab="ops">⚙️ Parámetros operativos</button>
+    <button class="tab-btn" data-tab="char">🧬 Caracterización de sustratos</button>
+  </div>
+
+  <!-- ==================== TAB: SIMULADOR DE GENERACIÓN ==================== -->
+  <div id="tab-gen" class="tab-content active">
+    <div class="gen-layout">
+      <div class="gen-left">
+        <div class="panel">
+          <h2>🧪 Cargas totales de sustratos (Tn ó m³ / día)</h2>
+          <div class="footer-note" style="margin-bottom:10px;">Solo la cantidad total de cada sustrato. El reparto entre P1/P2/S1/S2, y las propiedades de cada sustrato, se ajustan en "Parámetros operativos" y "Caracterización de sustratos".</div>
+          <div id="gen-substrates"></div>
+          <div class="add-sub-row">
+            <select id="addSubstrateSelect"></select>
+            <button id="btnAddExistingSub" class="secondary small">➕ Agregar a la carga</button>
+          </div>
+          <div class="footer-note" style="margin-top:8px;">El desplegable muestra los sustratos ya caracterizados en "Caracterización de sustratos" que no están activos ahora. Para definir un sustrato nuevo desde cero, andá a esa solapa.</div>
+        </div>
+      </div>
+      <div class="gen-right">
+        <div class="totals-card">
+          <h2 style="color:#e8eef4;">🔥 Generación esperada</h2>
+          <div class="totals-grid" style="grid-template-columns:1fr 1fr;">
+            <div><div class="big-num" id="totCH4">0 <span class="unit">Nm³/d</span></div><div class="big-label">CH4 total esperado</div></div>
+            <div><div class="big-num" id="totBiogas">0 <span class="unit">Nm³/d</span></div><div class="big-label">Biogás total esperado</div></div>
+            <div><div class="big-num" id="totMWh">0 <span class="unit">MWh/d</span></div><div class="big-label">Generación eléctrica esperada</div>
+              <div class="compare-row">Potencia media: <span id="totMW" class="val">0</span> MW</div></div>
+            <div class="highlight-box"><div class="big-num highlight-num" id="totMWinj">0 <span class="unit">MW</span></div><div class="big-label">Potencia inyectada (neta)</div></div>
+          </div>
+        </div>
+
+        <div class="totals-card" style="margin-top:16px;">
+          <h2 style="color:#e8eef4;">💵 Costo de la dieta</h2>
+          <div class="totals-grid" style="grid-template-columns:1fr 1fr;">
+            <div><div class="big-num" style="color:#ffd28a;" id="totCostoDiario">0 <span class="unit">USD/d</span></div><div class="big-label">Costo diario</div></div>
+            <div><div class="big-num" style="color:#ffd28a;" id="totCostoMensual">0 <span class="unit">USD/mes</span></div><div class="big-label">Costo mensual (x30)</div></div>
+          </div>
+        </div>
+
+        <div class="totals-card" style="margin-top:16px; background:linear-gradient(135deg,#0072c4,#003a63); border-color:#004b82;">
+          <h2 style="color:#e8eef4;">💧 Generación de digerido esperado</h2>
+          <div class="flow-diagram">
+            <div class="flow-box flow-main">
+              <div class="big-num" style="color:#cfe6ff;" id="digTotal">0 <span class="unit">m³/d</span></div>
+              <div class="big-label">Digerido total</div>
+            </div>
+            <div class="flow-arrows-pair">
+              <span class="flow-arrow">↙</span>
+              <span class="flow-arrow">↘</span>
+            </div>
+            <div class="flow-cols">
+              <div class="flow-col">
+                <div class="flow-box">
+                  <div class="big-num" style="color:#cfe6ff;" id="digSolido">0 <span class="unit">Tn/d</span></div>
+                  <div class="big-label">Sólido separado</div>
+                </div>
+              </div>
+              <div class="flow-col">
+                <div class="flow-box">
+                  <div class="big-num" style="color:#cfe6ff;" id="digLiquido">0 <span class="unit">m³/d</span></div>
+                  <div class="big-label">Líquido separado</div>
+                </div>
+                <div class="flow-arrow small">↓</div>
+                <div class="flow-split small">
+                  <div class="flow-box small tan">
+                    <div class="big-num" style="color:#ffd28a;" id="digReingreso">0 <span class="unit">m³/d</span></div>
+                    <div class="big-label">Reingresado al digestor</div>
+                    <div class="compare-row" style="justify-content:center;">(<span id="digReingresoPct" class="val">0%</span>)</div>
+                  </div>
+                  <div class="flow-box small tan">
+                    <div class="big-num" style="color:#ffd28a;" id="digLaguna">0 <span class="unit">m³/d</span></div>
+                    <div class="big-label">Enviado a la laguna</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="digWarnBox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB: PARÁMETROS OPERATIVOS ==================== -->
+  <div id="tab-ops" class="tab-content">
+    <div class="panel">
+      <h2>⚙️ Parámetros globales</h2>
+      <div class="grid grid-4">
+        <div>
+          <label>Rendimiento de conversión de sustratos</label>
+          <div class="row" style="gap:8px;">
+            <input type="range" id="rendimiento" min="40" max="130" step="1" value="90" style="flex:3;">
+            <input type="number" id="rendimientoNum" min="0" max="200" step="0.5" value="90" style="flex:1;">
+            <span style="font-size:12px; color:var(--muted);">%</span>
+          </div>
+        </div>
+        <div>
+          <label>Eficiencia de los motores</label>
+          <div class="row" style="gap:8px;">
+            <input type="range" id="efMotor" min="20" max="50" step="0.5" value="40" style="flex:3;">
+            <input type="number" id="efMotorNum" min="0" max="100" step="0.5" value="40" style="flex:1;">
+            <span style="font-size:12px; color:var(--muted);">%</span>
+          </div>
+        </div>
+        <div>
+          <label>kWh por Nm³ de CH4 (PCI metano)</label>
+          <input type="number" id="kwhNm3" value="9.98" step="0.01">
+        </div>
+        <div>
+          <label>Autoconsumo interno de planta (%)</label>
+          <input type="number" id="autoconsumo" value="11.5" step="0.5">
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="grid grid-4">
+        <div><label>Volumen útil P1 (m³)</label><input type="number" id="volP1" value="3900" step="10"></div>
+        <div><label>Volumen útil P2 (m³)</label><input type="number" id="volP2" value="3900" step="10"></div>
+        <div><label>Volumen útil S1 (m³)</label><input type="number" id="volS1" value="3900" step="10"></div>
+        <div><label>Volumen útil S2 (m³)</label><input type="number" id="volS2" value="3900" step="10"></div>
+      </div>
+      <hr class="sep">
+      <div class="grid grid-4">
+        <div><label>% CH4 en biogás — P1</label><input type="number" id="ch4P1" value="50" step="0.5"></div>
+        <div><label>% CH4 en biogás — P2</label><input type="number" id="ch4P2" value="50" step="0.5"></div>
+        <div><label>% CH4 en biogás — S1</label><input type="number" id="ch4S1" value="55" step="0.5"></div>
+        <div><label>% CH4 en biogás — S2</label><input type="number" id="ch4S2" value="55" step="0.5"></div>
+      </div>
+      <hr class="sep">
+      <div class="grid grid-3">
+        <div><label>Densidad del digerido (Tn/m³)</label><input type="number" id="densDigerido" value="1.0" step="0.01"></div>
+        <div><label>Eficiencia de separación (% del digerido que sale como sólido)</label><input type="number" id="pctSolidos" value="12" step="0.5"></div>
+        <div><label>Potencial residual del digerido trasvasado (m³ CH4/Tn)</label><input type="number" id="potDigerido" value="0" step="0.5"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🌀 Armado de las cámaras</h2>
+      <div class="footer-note" style="margin-bottom:10px;">Algunos sustratos sólidos se diluyen antes de ingresar por cámara, para poder bombearlos. Esa dilución se hace a veces con digerido líquido separado y a veces con agua. Definí acá cuántas Tn de líquido y cuántas Tn de agua se agregan por cada Tn de sustrato — el simulador calcula cuánto líquido y agua hacen falta en total, y cuánto líquido queda de excedente hacia la laguna.</div>
+      <div class="grid grid-3">
+        <div>
+          <label>Estiércol</label>
+          <div class="row" style="gap:8px;">
+            <div style="flex:1;"><span style="font-size:11px; color:var(--muted);">Tn líquido / Tn sustrato</span><input type="number" id="ratioLiqEstiercol" value="1" step="0.05"></div>
+            <div style="flex:1;"><span style="font-size:11px; color:var(--muted);">Tn agua / Tn sustrato</span><input type="number" id="ratioAguaEstiercol" value="0" step="0.05"></div>
+          </div>
+        </div>
+        <div>
+          <label>Orujo corral</label>
+          <div class="row" style="gap:8px;">
+            <div style="flex:1;"><span style="font-size:11px; color:var(--muted);">Tn líquido / Tn sustrato</span><input type="number" id="ratioLiqOrujoCorral" value="1" step="0.05"></div>
+            <div style="flex:1;"><span style="font-size:11px; color:var(--muted);">Tn agua / Tn sustrato</span><input type="number" id="ratioAguaOrujoCorral" value="0" step="0.05"></div>
+          </div>
+        </div>
+        <div>
+          <label>Grasa (cámara + tolva)</label>
+          <div class="row" style="gap:8px;">
+            <div style="flex:1;"><span style="font-size:11px; color:var(--muted);">Tn líquido / Tn sustrato</span><input type="number" id="ratioLiqGrasa" value="1" step="0.05"></div>
+            <div style="flex:1;"><span style="font-size:11px; color:var(--muted);">Tn agua / Tn sustrato</span><input type="number" id="ratioAguaGrasa" value="0" step="0.05"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🔁 Trasvase y recirculación de digerido</h2>
+      <div class="grid grid-2" style="margin-bottom:14px;">
+        <div><label>Recirculación de digerido líquido hacia P1 (dilución/inóculo, Tn/d)</label><input type="number" id="recircP1" value="10.9" step="0.5"></div>
+        <div><label>Recirculación de digerido líquido hacia P2 (dilución/inóculo, Tn/d)</label><input type="number" id="recircP2" value="12.4" step="0.5"></div>
+        <div><label>Recirculación de digerido líquido hacia S1 (dilución interna, Tn/d)</label><input type="number" id="recircS1" value="33" step="0.5"></div>
+        <div><label>Recirculación de digerido líquido hacia S2 (dilución interna, Tn/d)</label><input type="number" id="recircS2" value="33" step="0.5"></div>
+      </div>
+      <div class="footer-note" style="margin-bottom:14px;">Esta recirculación diluye %ST y aporta poco o nada de CH4, pero es clave para que el TRH y el %ST calculados de P1/P2/S1/S2 se parezcan a los reales de planta. Cargada por defecto con el promedio real de los últimos 14 días.</div>
+      <div class="footer-note" style="margin-bottom:10px;">El caudal trasvasado es automático: se asume que <b>el 100% del digerido teórico que produce cada primario</b> pasa a los secundarios (así funciona la cascada P1/P2 → S1/S2). Lo único que definís acá es a qué secundario va cada uno.</div>
+      <div class="grid grid-2">
+        <div class="substrate-card" style="margin-bottom:0;">
+          <div class="row between"><h3>Reparto desde P1</h3><span class="badge-unit">% del digerido de P1</span></div>
+          <div class="split-row">
+            <div class="split-item S1"><div class="bar-label">→ S1 <span id="tP1S1pctVal">50</span>%</div><input type="range" class="S1" id="tP1S1pct" min="0" max="100" step="1" value="50"></div>
+            <div class="split-item S2"><div class="bar-label">→ S2 <span id="tP1S2pctVal">50</span>%</div><input type="range" class="S2" id="tP1S2pct" min="0" max="100" step="1" value="50" disabled></div>
+          </div>
+        </div>
+        <div class="substrate-card" style="margin-bottom:0;">
+          <div class="row between"><h3>Reparto desde P2</h3><span class="badge-unit">% del digerido de P2</span></div>
+          <div class="split-row">
+            <div class="split-item S1"><div class="bar-label">→ S1 <span id="tP2S1pctVal">50</span>%</div><input type="range" class="S1" id="tP2S1pct" min="0" max="100" step="1" value="50"></div>
+            <div class="split-item S2"><div class="bar-label">→ S2 <span id="tP2S2pctVal">50</span>%</div><input type="range" class="S2" id="tP2S2pct" min="0" max="100" step="1" value="50" disabled></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🔀 Reparto de cada sustrato entre biodigestores</h2>
+      <div class="footer-note" style="margin-bottom:10px;">La carga total de cada sustrato se define en "Simulador de generación". Acá solo ajustás qué % va a P1, P2, S1 y S2 — se reacomodan solas para sumar siempre 100%.</div>
+      <div id="ops-substrates"></div>
+    </div>
+
+    <div class="panel">
+      <h2>📊 Resultado por biodigestor</h2>
+      <div class="footer-note" style="margin-bottom:10px;">TRH calculado como m³ retirados (digerido que efectivamente sale del reactor) / m³ de volumen del reactor — no como m³ cargados/volumen, porque lo que sale depende de cuánta masa se convirtió en gas según la actividad metanogénica de cada bio.</div>
+      <div class="grid grid-4" id="reactorCards"></div>
+      <div id="warnBox" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB: CARACTERIZACIÓN DE SUSTRATOS ==================== -->
+  <div id="tab-char" class="tab-content">
+    <div class="panel">
+      <div class="row between">
+        <h2 style="margin-bottom:0;">🧬 Caracterización de sustratos</h2>
+        <button id="btnAddSub" class="secondary small">➕ Agregar sustrato</button>
+      </div>
+      <div class="table-scroll" style="margin-top:12px;">
+        <table class="char-table">
+          <thead>
+            <tr>
+              <th>Sustrato</th>
+              <th>Unidad</th>
+              <th>%ST</th>
+              <th>%SV</th>
+              <th>Potencial metanogénico</th>
+              <th>Densidad (Tn/m³)</th>
+              <th>Costo (USD/Tn)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="char-substrates"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- DATOS BASE (sustratos) ----------
+const DEFAULT_SUBSTRATES = [
+  // orden y cantidades por defecto según la configuración de referencia (ordenados de mayor a menor Tn/d)
+  {id:'estiercol', name:'Estiércol', unit:'Tn', st:23, sv:17, potEstimado:67, densidad:1, costo:18, total:50, max:80, split:{P1:24,P2:28,S1:24,S2:24}, hidden:false},
+  {id:'forraje_maiz', name:'Forraje de maíz', unit:'Tn', st:36.7, sv:34.5, potEstimado:106, densidad:1, costo:75.9, total:40, max:60, split:{P1:43,P2:40,S1:8,S2:9}, hidden:false},
+  {id:'orujo_corral', name:'Orujo corral (CCU/La Farruca)', unit:'Tn', st:11, sv:10.3, potEstimado:30, densidad:1, costo:6.3, total:40, max:80, split:{P1:0,P2:0,S1:50,S2:50}, hidden:false},
+  {id:'maiz_partido', name:'Grano maíz partido', unit:'Tn', st:85, sv:80.75, potEstimado:312, densidad:1, costo:178.7, total:18, max:40, split:{P1:41,P2:42,S1:8,S2:9}, hidden:false},
+  {id:'orujo_tolva', name:'Orujo playón por tolva (NJ/Luga)', unit:'Tn', st:19, sv:18, potEstimado:60, densidad:1, costo:27, total:15, max:20, split:{P1:0,P2:0,S1:50,S2:50}, hidden:false},
+  {id:'purin', name:'Sólidos de Purín', unit:'Tn', st:30, sv:26.1, potEstimado:100, densidad:1, costo:40.9, total:1.5, max:20, split:{P1:50,P2:50,S1:0,S2:0}, hidden:false},
+  {id:'orujo_camara', name:'Orujo playón por cámara (NJ/Luga)', unit:'Tn', st:19, sv:18, potEstimado:60, densidad:1, costo:27, total:0, max:20, split:{P1:0,P2:0,S1:50,S2:50}, hidden:false},
+  {id:'grasa_camara', name:'Grasa por cámara', unit:'m3', st:60, sv:58.2, potEstimado:280, densidad:0.803, costo:55, total:0, max:20, split:{P1:50,P2:50,S1:0,S2:0}, hidden:false},
+  // caracterizados pero no activos por defecto (se pueden agregar desde el desplegable en "Simulador de generación")
+  {id:'sorgo', name:'Forraje de sorgo', unit:'Tn', st:27, sv:24, potEstimado:77, densidad:1, costo:44, total:0, max:60, split:{P1:50,P2:50,S1:0,S2:0}, hidden:true},
+  {id:'glicerina', name:'Glicerina', unit:'m3', st:80, sv:80, potEstimado:350, densidad:1.2, costo:150, total:0, max:15, split:{P1:50,P2:50,S1:0,S2:0}, hidden:true},
+  {id:'grasa_tolva', name:'Grasa por tolva', unit:'m3', st:57.4, sv:56.3, potEstimado:280, densidad:0.803, costo:55, total:0, max:20, split:{P1:50,P2:50,S1:0,S2:0}, hidden:true},
+  {id:'orujo_uva', name:'Orujo de uva', unit:'Tn', st:42, sv:35, potEstimado:160, densidad:1, costo:23, total:0, max:30, split:{P1:0,P2:0,S1:50,S2:50}, hidden:true},
+];
+
+const DEFAULT_GLOBALS = {
+  rendimiento:90, efMotor:40, kwhNm3:9.98, autoconsumo:11.5,
+  volP1:3900, volP2:3900, volS1:3900, volS2:3900,
+  ch4P1:50, ch4P2:50, ch4S1:55, ch4S2:55,
+  densDigerido:1.0, pctSolidos:12, potDigerido:0,
+  tP1S1pct:50, tP2S1pct:50,
+  recircP1:10.9, recircP2:12.4, recircS1:33, recircS2:33,
+  ratioLiqEstiercol:1, ratioLiqOrujoCorral:1, ratioLiqGrasa:1,
+  ratioAguaEstiercol:0, ratioAguaOrujoCorral:0, ratioAguaGrasa:0,
+};
+
+let substrates = JSON.parse(JSON.stringify(DEFAULT_SUBSTRATES));
+let globals = JSON.parse(JSON.stringify(DEFAULT_GLOBALS));
+let subCounter = 0;
+
+// completa con valores por defecto cualquier campo que falte (por ej. al cargar un
+// escenario guardado con una versión anterior del simulador, que puede no tener
+// todos los campos actuales).
+function sanitizeGlobals(g){
+  return Object.assign({}, DEFAULT_GLOBALS, g||{});
+}
+function sanitizeSubstrate(s, idx){
+  const base = {
+    id:'sub_'+idx, name:'Sustrato', unit:'Tn', st:20, sv:15, potEstimado:50, densidad:1, costo:0,
+    total:0, max:100, split:{P1:25,P2:25,S1:25,S2:25}, hidden:false,
+  };
+  const merged = Object.assign({}, base, s||{});
+  merged.split = Object.assign({P1:25,P2:25,S1:25,S2:25}, merged.split||{});
+  return merged;
+}
+
+const $ = (id) => document.getElementById(id);
+const REACTORS = ['P1','P2','S1','S2'];
+
+// Banner de error MUY visible arriba de todo (no hace falta abrir consola/F12):
+// si algo falla, aparece acá con texto para copiar y mandarme.
+function showErrorBanner(text){
+  let box = document.getElementById('globalErrorBox');
+  if (!box){
+    box = document.createElement('div');
+    box.id = 'globalErrorBox';
+    box.style.cssText = 'position:fixed; top:0; left:0; right:0; background:#fdeaea; border-bottom:3px solid #d64545; color:#a33232; padding:14px 18px; font-size:13px; z-index:99999; font-family:monospace;';
+    box.innerHTML = `<div style="font-weight:700; margin-bottom:6px; color:#a33232;">⚠️ Hubo un error al cargar el simulador. Copiá el texto de abajo y pasámelo:</div>`;
+    const ta = document.createElement('textarea');
+    ta.id = 'globalErrorText';
+    ta.readOnly = true;
+    ta.style.cssText = 'width:100%; height:80px; background:#ffffff; color:#a33232; border:1px solid #f0b8b8; border-radius:6px; padding:6px; font-family:monospace; font-size:11px;';
+    box.appendChild(ta);
+    document.body.prepend(box);
+    document.body.style.paddingTop = '120px';
+  }
+  const ta = document.getElementById('globalErrorText');
+  ta.value += (ta.value ? '\n---\n' : '') + text;
+}
+window.addEventListener('error', (e)=>{
+  showErrorBanner(`${e.message}\n(archivo: ${e.filename||'?'}, línea: ${e.lineno||'?'})`);
+});
+window.addEventListener('unhandledrejection', (e)=>{
+  showErrorBanner('Promesa no manejada: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+});
+
+// ejecuta fn de forma segura: si algo falla, no corta el resto del render
+// y deja un aviso visible en pantalla (en vez de quedar todo en blanco).
+function safeCall(fn, label){
+  try{ fn(); }
+  catch(e){
+    console.error('Error en ' + label + ':', e);
+    showErrorBanner(`Sección: "${label}"\n${e.message}`);
+  }
+}
+
+// ---------- TABS ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- RENDER: TAB GENERACIÓN (solo totales) ----------
+function renderGenSubstrates(){
+  const container = $('gen-substrates');
+  container.innerHTML = '';
+  const active = substrates.filter(s=>!s.hidden);
+  if (active.length === 0){
+    container.innerHTML = `<div class="footer-note">No hay sustratos activos. Agregá alguno con el desplegable de abajo.</div>`;
+  }
+  active.forEach(s=>{
+    const row = document.createElement('div');
+    row.className = 'gen-row';
+    row.dataset.subId = s.id;
+    row.innerHTML = `
+      <span class="gen-name" title="${s.name}">${s.name}</span>
+      <input type="number" class="gen-total-num gen-num" min="0" max="${s.max*3}" step="0.1" value="${s.total}">
+      <span class="gen-unit">${s.unit}/d</span>
+      <span class="pill gen-contrib">— Nm³ CH4/d</span>
+      <button class="secondary small gen-remove" data-action="remove-gen" title="Quitar de la carga activa (se puede volver a agregar desde el desplegable)">✕</button>
+    `;
+    container.appendChild(row);
+    const num = row.querySelector('.gen-total-num');
+    num.addEventListener('input', e=>{ s.total = parseFloat(e.target.value)||0; compute(); });
+    row.querySelector('[data-action=remove-gen]').addEventListener('click', ()=>{ s.hidden = true; renderAll(); compute(); });
+  });
+  refreshAddSubstrateSelect();
+}
+
+function refreshAddSubstrateSelect(){
+  const sel = $('addSubstrateSelect');
+  const btn = $('btnAddExistingSub');
+  const hiddenSubs = substrates.filter(s=>s.hidden);
+  if (hiddenSubs.length === 0){
+    sel.innerHTML = '<option value="">(no hay sustratos caracterizados para agregar)</option>';
+    sel.disabled = true;
+    btn.disabled = true;
+  } else {
+    sel.disabled = false;
+    btn.disabled = false;
+    sel.innerHTML = hiddenSubs.map(s=>`<option value="${s.id}">${s.name} (${s.unit})</option>`).join('');
+  }
+}
+
+// ---------- RENDER: TAB OPERATIVOS (reparto entre bios) ----------
+function renderOpsSubstrates(){
+  const container = $('ops-substrates');
+  container.innerHTML = '';
+  substrates.filter(s=>!s.hidden).forEach(s=>{
+    const row = document.createElement('div');
+    row.className = 'ops-row';
+    row.dataset.subId = s.id;
+    row.innerHTML = `
+      <div class="row between">
+        <h3>${s.name}</h3>
+        <span class="pill">Total: <span class="ops-total-val">${s.total.toFixed(1)}</span> ${s.unit}/d</span>
+      </div>
+      <div class="split-row">
+        ${REACTORS.map(r=>`
+          <div class="split-item ${r}">
+            <div class="bar-label">${r}</div>
+            <div class="row" style="justify-content:center; gap:3px;">
+              <input type="number" class="pctNum" data-field="splitnum-${r}" min="0" max="100" step="0.1" value="${s.split[r].toFixed(1)}">
+              <span style="font-size:11px; color:var(--muted);">%</span>
+            </div>
+            <input type="range" class="${r}" data-field="split-${r}" min="0" max="100" step="1" value="${s.split[r]}" style="margin-top:5px;">
+            <div class="tn-out">${(s.total*s.split[r]/100).toFixed(1)} ${s.unit}/d</div>
+          </div>`).join('')}
+      </div>
+    `;
+    container.appendChild(row);
+    REACTORS.forEach(r=>{
+      const rangeEl = row.querySelector(`[data-field=split-${r}]`);
+      const numEl = row.querySelector(`[data-field=splitnum-${r}]`);
+      const handler = e => {
+        rebalanceSplit(s.split, r, parseFloat(e.target.value)||0);
+        syncOpsSplitUI(row, s);
+        compute();
+      };
+      rangeEl.addEventListener('input', handler);
+      numEl.addEventListener('input', handler);
+    });
+  });
+}
+
+function syncOpsSplitUI(row, s){
+  row.querySelector('.ops-total-val').textContent = s.total.toFixed(1);
+  REACTORS.forEach(r=>{
+    const item = row.querySelector(`.split-item.${r}`);
+    item.querySelector('input[type=range]').value = s.split[r];
+    const numEl = item.querySelector('input[type=number]');
+    if (document.activeElement !== numEl) numEl.value = s.split[r].toFixed(1);
+    item.querySelector('.tn-out').textContent = `${(s.total*s.split[r]/100).toFixed(1)} ${s.unit}/d`;
+  });
+}
+
+// refresca en Ops los totales/tn-por-bio cuando el total cambia desde la solapa de Generación
+function refreshOpsFromTotals(){
+  document.querySelectorAll('#ops-substrates .ops-row').forEach(row=>{
+    const s = substrates.find(x=>x.id===row.dataset.subId);
+    if (!s) return;
+    syncOpsSplitUI(row, s);
+  });
+}
+function refreshGenFromTotals(){
+  document.querySelectorAll('#gen-substrates .gen-row').forEach(row=>{
+    const s = substrates.find(x=>x.id===row.dataset.subId);
+    if (!s) return;
+    const num = row.querySelector('.gen-total-num');
+    if (document.activeElement !== num) num.value = s.total;
+  });
+}
+
+// locked-sum rebalance across 4 sliders
+function rebalanceSplit(split, changedKey, newValue){
+  newValue = Math.max(0, Math.min(100, newValue));
+  const others = REACTORS.filter(k=>k!==changedKey);
+  const remaining = 100 - newValue;
+  const othersSum = others.reduce((a,k)=>a+split[k],0);
+  if (othersSum <= 0.0001){
+    others.forEach(k=> split[k] = remaining/others.length);
+  } else {
+    others.forEach(k=> split[k] = split[k]/othersSum*remaining);
+  }
+  split[changedKey] = newValue;
+}
+
+// ---------- RENDER: TAB CARACTERIZACIÓN (tabla) ----------
+function renderCharSubstrates(){
+  const tbody = $('char-substrates');
+  tbody.innerHTML = '';
+  substrates.forEach((s, idx) => {
+    const tr = document.createElement('tr');
+    tr.className = 'sub-row' + (s.hidden ? ' hidden-sub' : '');
+    tr.innerHTML = `
+      <td class="name-cell"><input type="text" data-field="name" value="${s.name}"></td>
+      <td><select data-field="unit"><option value="Tn" ${s.unit==='Tn'?'selected':''}>Tn</option><option value="m3" ${s.unit==='m3'?'selected':''}>m³</option></select></td>
+      <td><input type="number" data-field="st" value="${s.st}" step="0.1"></td>
+      <td><input type="number" data-field="sv" value="${s.sv}" step="0.1"></td>
+      <td><input type="number" data-field="potEstimado" value="${s.potEstimado}" step="1"></td>
+      <td><input type="number" data-field="densidad" value="${s.densidad}" step="0.01" title="Tn por m³. Se usa para convertir a Tn los sustratos cargados en m³ (grasa, glicerina, etc.)."></td>
+      <td><input type="number" data-field="costo" value="${s.costo||0}" step="0.1"></td>
+      <td><button class="secondary small" data-action="remove" title="Eliminar sustrato">🗑</button></td>
+    `;
+    tbody.appendChild(tr);
+
+    tr.querySelector('[data-field=name]').addEventListener('input', e => { s.name = e.target.value; renderGenSubstrates(); renderOpsSubstrates(); compute(); });
+    tr.querySelector('[data-field=unit]').addEventListener('change', e => { s.unit = e.target.value; renderAll(); compute(); });
+    tr.querySelector('[data-action=remove]').addEventListener('click', () => { substrates.splice(idx,1); renderAll(); compute(); });
+    ['st','sv','potEstimado','densidad','costo'].forEach(f=>{
+      const el = tr.querySelector(`[data-field=${f}]`);
+      if(el) el.addEventListener('input', e => { s[f] = parseFloat(e.target.value)||0; compute(); });
+    });
+  });
+}
+
+function renderAll(){
+  safeCall(renderGenSubstrates, 'Simulador de generación');
+  safeCall(renderOpsSubstrates, 'Parámetros operativos');
+  safeCall(renderCharSubstrates, 'Caracterización de sustratos');
+}
+
+// vincula una barra <input range> con un <input number> para el mismo valor global, en ambas direcciones
+function bindSliderWithNumber(rangeId, numId, key){
+  const rangeEl = $(rangeId);
+  const numEl = $(numId);
+  rangeEl.value = globals[key];
+  numEl.value = globals[key];
+  rangeEl.addEventListener('input', e=>{
+    globals[key] = parseFloat(e.target.value)||0;
+    numEl.value = globals[key];
+    compute();
+  });
+  numEl.addEventListener('input', e=>{
+    globals[key] = parseFloat(e.target.value)||0;
+    rangeEl.value = Math.max(rangeEl.min, Math.min(rangeEl.max, globals[key]));
+    compute();
+  });
+}
+
+// ---------- GLOBAL PARAM BINDING ----------
+function bindGlobals(){
+  const map = [
+    ['kwhNm3','kwhNm3'],
+    ['autoconsumo','autoconsumo'],
+    ['volP1','volP1'],['volP2','volP2'],['volS1','volS1'],['volS2','volS2'],
+    ['ch4P1','ch4P1'],['ch4P2','ch4P2'],['ch4S1','ch4S1'],['ch4S2','ch4S2'],
+    ['densDigerido','densDigerido'],['pctSolidos','pctSolidos'],['potDigerido','potDigerido'],
+    ['recircP1','recircP1'],['recircP2','recircP2'],['recircS1','recircS1'],['recircS2','recircS2'],
+    ['ratioLiqEstiercol','ratioLiqEstiercol'],['ratioLiqOrujoCorral','ratioLiqOrujoCorral'],['ratioLiqGrasa','ratioLiqGrasa'],
+    ['ratioAguaEstiercol','ratioAguaEstiercol'],['ratioAguaOrujoCorral','ratioAguaOrujoCorral'],['ratioAguaGrasa','ratioAguaGrasa'],
+  ];
+  map.forEach(([key, elId, labelId, suffix])=>{
+    const el = $(elId);
+    el.value = globals[key];
+    el.addEventListener('input', e=>{
+      globals[key] = parseFloat(e.target.value)||0;
+      if(labelId) $(labelId).textContent = globals[key] + (suffix||'');
+      compute();
+    });
+  });
+
+  // rendimiento y eficiencia de motores: barra + campo numérico tipeable, sincronizados
+  bindSliderWithNumber('rendimiento', 'rendimientoNum', 'rendimiento');
+  bindSliderWithNumber('efMotor', 'efMotorNum', 'efMotor');
+
+  $('tP1S1pct').addEventListener('input', e=>{
+    globals.tP1S1pct = parseFloat(e.target.value)||0;
+    $('tP1S1pctVal').textContent = globals.tP1S1pct.toFixed(0);
+    $('tP1S2pctVal').textContent = (100-globals.tP1S1pct).toFixed(0);
+    $('tP1S2pct').value = 100-globals.tP1S1pct;
+    compute();
+  });
+  $('tP2S1pct').addEventListener('input', e=>{
+    globals.tP2S1pct = parseFloat(e.target.value)||0;
+    $('tP2S1pctVal').textContent = globals.tP2S1pct.toFixed(0);
+    $('tP2S2pctVal').textContent = (100-globals.tP2S1pct).toFixed(0);
+    $('tP2S2pct').value = 100-globals.tP2S1pct;
+    compute();
+  });
+}
+
+function refreshGlobalInputsFromState(){
+  const map = [
+    ['kwhNm3','kwhNm3'],['autoconsumo','autoconsumo'],
+    ['volP1','volP1'],['volP2','volP2'],['volS1','volS1'],['volS2','volS2'],
+    ['ch4P1','ch4P1'],['ch4P2','ch4P2'],['ch4S1','ch4S1'],['ch4S2','ch4S2'],
+    ['densDigerido','densDigerido'],['pctSolidos','pctSolidos'],['potDigerido','potDigerido'],
+    ['recircP1','recircP1'],['recircP2','recircP2'],['recircS1','recircS1'],['recircS2','recircS2'],
+    ['ratioLiqEstiercol','ratioLiqEstiercol'],['ratioLiqOrujoCorral','ratioLiqOrujoCorral'],['ratioLiqGrasa','ratioLiqGrasa'],
+    ['ratioAguaEstiercol','ratioAguaEstiercol'],['ratioAguaOrujoCorral','ratioAguaOrujoCorral'],['ratioAguaGrasa','ratioAguaGrasa'],
+  ];
+  map.forEach(([key, elId, labelId, suffix])=>{
+    $(elId).value = globals[key];
+    if(labelId) $(labelId).textContent = globals[key] + (suffix||'');
+  });
+  $('rendimiento').value = globals.rendimiento; $('rendimientoNum').value = globals.rendimiento;
+  $('efMotor').value = globals.efMotor; $('efMotorNum').value = globals.efMotor;
+  $('tP1S1pct').value = globals.tP1S1pct; $('tP1S1pctVal').textContent = globals.tP1S1pct;
+  $('tP1S2pctVal').textContent = 100-globals.tP1S1pct; $('tP1S2pct').value = 100-globals.tP1S1pct;
+  $('tP2S1pct').value = globals.tP2S1pct; $('tP2S1pctVal').textContent = globals.tP2S1pct;
+  $('tP2S2pctVal').textContent = 100-globals.tP2S1pct; $('tP2S2pct').value = 100-globals.tP2S1pct;
+}
+
+// ---------- CÁLCULO ----------
+function compute(){
+  const rendFrac = globals.rendimiento/100;
+  const efFrac = globals.efMotor/100;
+
+  const acc = {};
+  REACTORS.forEach(r=> acc[r] = { massTn:0, ch4Est:0, svKg:0, stNum:0 });
+  const subContrib = {}; // CH4 esperado (Nm3/d) aportado por cada sustrato, ya con rendimiento aplicado
+
+  substrates.forEach(s=>{
+    subContrib[s.id] = 0;
+    if (s.hidden) return;
+    REACTORS.forEach(r=>{
+      const qtyNative = s.total * (s.split[r]/100);
+      if (qtyNative<=0) return;
+      const massTn = s.unit==='Tn' ? qtyNative : qtyNative*s.densidad;
+      acc[r].massTn += massTn;
+      acc[r].ch4Est += qtyNative * s.potEstimado;
+      acc[r].svKg += massTn*1000*(s.sv/100);
+      acc[r].stNum += massTn*s.st;
+      subContrib[s.id] += qtyNative * s.potEstimado * rendFrac;
+    });
+  });
+
+  const stDigeridoAprox = 9;
+  const svDigeridoAprox = 6;
+  acc.P1.massTn += globals.recircP1;
+  acc.P1.svKg += globals.recircP1*1000*(svDigeridoAprox/100);
+  acc.P1.stNum += globals.recircP1*stDigeridoAprox;
+  acc.P1.ch4Est += globals.recircP1*globals.potDigerido;
+  acc.P2.massTn += globals.recircP2;
+  acc.P2.svKg += globals.recircP2*1000*(svDigeridoAprox/100);
+  acc.P2.stNum += globals.recircP2*stDigeridoAprox;
+  acc.P2.ch4Est += globals.recircP2*globals.potDigerido;
+
+  function reactorGasAndDigest(r, massInTn, ch4Est){
+    // ch4Est acá ya viene multiplicado por rendFrac (rendimiento de conversión aplicado).
+    // Se devuelve explícitamente para que sobreescriba el ch4Est "crudo" acumulado en acc[r],
+    // y así el rendimiento impacte también en el CH4/MWh totales mostrados (no solo en biogás/digerido).
+    const ch4pct = globals[`ch4${r}`]/100;
+    const biogas = ch4pct>0 ? ch4Est/ch4pct : 0;
+    const co2 = biogas - ch4Est;
+    const massGasTn = (ch4Est*0.657 + co2*1.8)/1000;
+    const digeridoTn = Math.max(0, massInTn - massGasTn);
+    const digeridoM3 = digeridoTn / (globals.densDigerido||1);
+    return {ch4Est, biogas, massGasTn, digeridoTn, digeridoM3};
+  }
+
+  const resP1_pre = reactorGasAndDigest('P1', acc.P1.massTn, acc.P1.ch4Est*rendFrac);
+  const resP2_pre = reactorGasAndDigest('P2', acc.P2.massTn, acc.P2.ch4Est*rendFrac);
+
+  // el 100% del digerido teórico de cada primario pasa a los secundarios (cascada P1/P2 -> S1/S2)
+  const transP1 = resP1_pre.digeridoM3;
+  const transP2 = resP2_pre.digeridoM3;
+  const transP1_S1 = transP1 * (globals.tP1S1pct/100);
+  const transP1_S2 = transP1 * (1-globals.tP1S1pct/100);
+  const transP2_S1 = transP2 * (globals.tP2S1pct/100);
+  const transP2_S2 = transP2 * (1-globals.tP2S1pct/100);
+
+  const transInS1_m3 = transP1_S1 + transP2_S1;
+  const transInS2_m3 = transP1_S2 + transP2_S2;
+  const transInS1_Tn = transInS1_m3 * (globals.densDigerido||1);
+  const transInS2_Tn = transInS2_m3 * (globals.densDigerido||1);
+
+  acc.S1.massTn += transInS1_Tn;
+  acc.S1.ch4Est += transInS1_Tn * globals.potDigerido;
+  acc.S1.svKg += transInS1_Tn*1000*(svDigeridoAprox/100);
+  acc.S1.stNum += transInS1_Tn*stDigeridoAprox;
+
+  acc.S2.massTn += transInS2_Tn;
+  acc.S2.ch4Est += transInS2_Tn * globals.potDigerido;
+  acc.S2.svKg += transInS2_Tn*1000*(svDigeridoAprox/100);
+  acc.S2.stNum += transInS2_Tn*stDigeridoAprox;
+
+  acc.S1.massTn += globals.recircS1;
+  acc.S1.ch4Est += globals.recircS1*globals.potDigerido;
+  acc.S1.svKg += globals.recircS1*1000*(svDigeridoAprox/100);
+  acc.S1.stNum += globals.recircS1*stDigeridoAprox;
+  acc.S2.massTn += globals.recircS2;
+  acc.S2.ch4Est += globals.recircS2*globals.potDigerido;
+  acc.S2.svKg += globals.recircS2*1000*(svDigeridoAprox/100);
+  acc.S2.stNum += globals.recircS2*stDigeridoAprox;
+
+  const resS1 = reactorGasAndDigest('S1', acc.S1.massTn, acc.S1.ch4Est*rendFrac);
+  const resS2 = reactorGasAndDigest('S2', acc.S2.massTn, acc.S2.ch4Est*rendFrac);
+
+  const results = {
+    P1: {...acc.P1, ...resP1_pre, transOut: transP1, finalExport: Math.max(0,resP1_pre.digeridoM3-transP1)},
+    P2: {...acc.P2, ...resP2_pre, transOut: transP2, finalExport: Math.max(0,resP2_pre.digeridoM3-transP2)},
+    S1: {...acc.S1, ...resS1},
+    S2: {...acc.S2, ...resS2},
+  };
+
+  // balance de digerido final: total / sólido separado / líquido separado
+  const recircTotalM3 = (globals.recircP1+globals.recircP2+globals.recircS1+globals.recircS2)/(globals.densDigerido||1);
+  const digeridoFinal = Math.max(0, results.P1.finalExport + results.P2.finalExport + results.S1.digeridoM3 + results.S2.digeridoM3 - recircTotalM3);
+  const solidos = digeridoFinal*(globals.pctSolidos/100);
+  const liquido = digeridoFinal - solidos;
+
+  // reingreso de líquido separado a cámaras de dosificación (estiércol, orujo corral, grasa)
+  const estiercolTn = getSubstrateTotalTn('estiercol');
+  const orujoCorralTn = getSubstrateTotalTn('orujo_corral');
+  const grasaTn = getSubstrateTotalTn('grasa_camara') + getSubstrateTotalTn('grasa_tolva');
+  const reingresoNecesarioTn = globals.ratioLiqEstiercol*estiercolTn + globals.ratioLiqOrujoCorral*orujoCorralTn + globals.ratioLiqGrasa*grasaTn;
+  const reingresoNecesarioM3 = reingresoNecesarioTn / (globals.densDigerido||1);
+  const reingresoAplicado = Math.min(reingresoNecesarioM3, liquido);
+  const liquidoALaguna = Math.max(0, liquido - reingresoAplicado);
+  const aguaNecesariaM3 = globals.ratioAguaEstiercol*estiercolTn + globals.ratioAguaOrujoCorral*orujoCorralTn + globals.ratioAguaGrasa*grasaTn;
+
+  const digeridoStats = { digeridoFinal, solidos, liquido, estiercolTn, orujoCorralTn, grasaTn, reingresoNecesarioM3, reingresoAplicado, liquidoALaguna, aguaNecesariaM3 };
+
+  safeCall(()=>renderReactorCards(results), 'Resultado por biodigestor');
+  safeCall(()=>renderTotals(results, efFrac, digeridoStats), 'Avisos de TRH');
+  safeCall(()=>renderGenTotals(results, efFrac), 'Generación esperada');
+  safeCall(renderCostoDieta, 'Costo de la dieta');
+  safeCall(()=>renderDigeridoBoxes(digeridoStats), 'Generación de digerido esperado');
+  safeCall(()=>updateGenContribReadouts(subContrib), 'Aporte de CH4 por sustrato');
+  safeCall(refreshOpsFromTotals, 'Sincronización de reparto (Parámetros operativos)');
+  safeCall(refreshGenFromTotals, 'Sincronización de cargas (Simulador de generación)');
+  return results;
+}
+
+function getSubstrateTotalTn(id){
+  const s = substrates.find(x=>x.id===id);
+  if (!s || s.hidden) return 0;
+  return s.unit==='Tn' ? s.total : s.total*s.densidad;
+}
+
+function fmt(n, d=1){ return isFinite(n) ? n.toLocaleString('es-AR', {minimumFractionDigits:d, maximumFractionDigits:d}) : '0'; }
+
+function updateGenContribReadouts(subContrib){
+  document.querySelectorAll('#gen-substrates .gen-row').forEach(row=>{
+    const id = row.dataset.subId;
+    const el = row.querySelector('.gen-contrib');
+    if (el) el.textContent = `${fmt(subContrib[id]||0,0)} Nm³ CH4/d`;
+  });
+}
+
+// TRH = m3 RETIRADOS del reactor / volumen del reactor (no cargados/volumen),
+// porque lo que sale depende de cuánta masa se convirtió en biogás según la actividad metanogénica.
+function renderReactorCards(results){
+  const cont = $('reactorCards');
+  cont.innerHTML = '';
+  REACTORS.forEach(r=>{
+    const d = results[r];
+    const vol = globals[`vol${r}`];
+    const trh = d.digeridoM3>0 ? vol/d.digeridoM3 : 0;
+    const cov = d.svKg / vol;
+    const stMix = d.massTn>0 ? d.stNum/d.massTn : 0;
+    const ch4Applied = d.ch4Est;
+    const div = document.createElement('div');
+    div.className = `reactor-card ${r}`;
+    div.innerHTML = `
+      <h3>${r} ${r.startsWith('P') ? '(primario)' : '(secundario)'}</h3>
+      <div class="metric"><span class="m-label">Carga total</span><span class="m-val">${fmt(d.massTn)} Tn/d</span></div>
+      <div class="metric"><span class="m-label">TRH (m³ retirados/m³ reactor)</span><span class="m-val">${fmt(trh)} d</span></div>
+      <div class="metric"><span class="m-label">COV</span><span class="m-val">${fmt(cov,2)} kgSV/m³.d</span></div>
+      <div class="metric"><span class="m-label">%ST mezcla entrante</span><span class="m-val">${fmt(stMix,1)}%</span></div>
+      <div class="metric"><span class="m-label">CH4 esperado</span><span class="m-val">${fmt(ch4Applied)} Nm³/d</span></div>
+      <div class="metric"><span class="m-label">Biogás esperado</span><span class="m-val">${fmt(d.biogas)} Nm³/d</span></div>
+      <div class="metric"><span class="m-label">Digerido retirado</span><span class="m-val">${fmt(d.digeridoM3)} m³/d</span></div>
+      ${r.startsWith('P') ? `<div class="metric"><span class="m-label">→ trasvasado a secundarios (100%)</span><span class="m-val">${fmt(d.transOut)} m³/d</span></div>` : ''}
+    `;
+    cont.appendChild(div);
+  });
+}
+
+function renderGenTotals(results, efFrac){
+  const ch4Total = REACTORS.reduce((a,r)=>a+results[r].ch4Est,0);
+  const biogasTotal = REACTORS.reduce((a,r)=>a+results[r].biogas,0);
+  const mwh = ch4Total * globals.kwhNm3 * efFrac / 1000;
+  const mw = mwh/24;
+  const mwInj = mw * (1-globals.autoconsumo/100);
+
+  $('totCH4').innerHTML = `${fmt(ch4Total,0)} <span class="unit">Nm³/d</span>`;
+  $('totBiogas').innerHTML = `${fmt(biogasTotal,0)} <span class="unit">Nm³/d</span>`;
+  $('totMWh').innerHTML = `${fmt(mwh,1)} <span class="unit">MWh/d</span>`;
+  $('totMW').textContent = fmt(mw,2);
+  $('totMWinj').innerHTML = `${fmt(mwInj,2)} <span class="unit">MW</span>`;
+}
+
+function renderCostoDieta(){
+  const costoDiario = substrates.filter(s=>!s.hidden).reduce((a,s)=>{
+    const tn = s.unit==='Tn' ? s.total : s.total*s.densidad;
+    return a + tn*(s.costo||0);
+  }, 0);
+  const costoMensual = costoDiario*30;
+  $('totCostoDiario').innerHTML = `${fmt(costoDiario,0)} <span class="unit">USD/d</span>`;
+  $('totCostoMensual').innerHTML = `${fmt(costoMensual,0)} <span class="unit">USD/mes</span>`;
+}
+
+function renderTotals(results, efFrac, digeridoStats){
+  const warnBox = $('warnBox');
+  let warns = [];
+  REACTORS.forEach(r=>{
+    const vol = globals[`vol${r}`];
+    const trh = results[r].digeridoM3>0 ? vol/results[r].digeridoM3 : 999;
+    if (trh < 15) warns.push(`⚠️ TRH de ${r} muy bajo (${fmt(trh)} d) — riesgo de lavado del reactor.`);
+  });
+  warnBox.innerHTML = warns.length ? `<div class="warn-box">${warns.join('<br>')}</div>` : '';
+}
+
+// caja "Generación de digerido esperado" + "Reingreso a cámaras vs. laguna" (solapa Generación)
+function renderDigeridoBoxes(d){
+  $('digTotal').innerHTML = `${fmt(d.digeridoFinal,0)} <span class="unit">m³/d</span>`;
+  $('digSolido').innerHTML = `${fmt(d.solidos,1)} <span class="unit">Tn/d</span>`;
+  $('digLiquido').innerHTML = `${fmt(d.liquido,0)} <span class="unit">m³/d</span>`;
+  $('digReingreso').innerHTML = `${fmt(d.reingresoAplicado,1)} <span class="unit">m³/d</span>`;
+  $('digReingresoPct').textContent = d.liquido>0 ? fmt(d.reingresoAplicado/d.liquido*100,1)+'%' : '0%';
+  $('digLaguna').innerHTML = `${fmt(d.liquidoALaguna,1)} <span class="unit">m³/d</span>`;
+  const warns = [];
+  if (d.reingresoNecesarioM3 > d.liquido + 0.5){
+    warns.push(`⚠️ El líquido separado disponible (${fmt(d.liquido,1)} m³/d) no alcanza para cubrir el reingreso a cámaras que pediste (${fmt(d.reingresoNecesarioM3,1)} m³/d). Se usó todo el líquido disponible y no queda excedente a laguna.`);
+  }
+  $('digWarnBox').innerHTML = warns.length ? `<div class="warn-box">${warns.join('<br>')}</div>` : '';
+}
+
+// ---------- TOOLBAR ----------
+// ---------- ESCENARIOS GUARDADOS (con nombre, múltiples) ----------
+const SCENARIOS_KEY = 'biogas_sim_scenarios_v1';
+function loadScenariosMap(){
+  try{ return JSON.parse(localStorage.getItem(SCENARIOS_KEY) || '{}'); }
+  catch(e){ return {}; }
+}
+function saveScenariosMap(map){
+  try{ localStorage.setItem(SCENARIOS_KEY, JSON.stringify(map)); return true; }
+  catch(e){ return false; }
+}
+function refreshScenarioSelect(selectName){
+  const sel = $('scenarioSelect');
+  const names = Object.keys(loadScenariosMap()).sort((a,b)=>a.localeCompare(b));
+  if (names.length === 0){
+    sel.innerHTML = '<option value="">(sin escenarios guardados)</option>';
+    sel.disabled = true;
+  } else {
+    sel.disabled = false;
+    sel.innerHTML = names.map(n=>`<option value="${n}">${n}</option>`).join('');
+    if (selectName && names.includes(selectName)) sel.value = selectName;
+  }
+}
+
+$('btnSave').addEventListener('click', ()=>{
+  const sugerido = new Date().toLocaleString('es-AR', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'});
+  const name = prompt('Nombre para guardar este escenario:', sugerido);
+  if (!name) return;
+  const map = loadScenariosMap();
+  map[name] = { substrates, globals, savedAt: new Date().toISOString() };
+  if (saveScenariosMap(map)){
+    refreshScenarioSelect(name);
+    alert(`Escenario "${name}" guardado. Para volver a él, elegilo del desplegable.`);
+  } else {
+    alert('No se pudo guardar (localStorage no disponible en este navegador).');
+  }
+});
+// al elegir un escenario del desplegable, se carga directamente (sin botón aparte)
+$('scenarioSelect').addEventListener('change', ()=>{
+  const name = $('scenarioSelect').value;
+  if (!name) return;
+  const map = loadScenariosMap();
+  const state = map[name];
+  if (!state){ alert('No se encontró ese escenario.'); return; }
+  try{
+    globals = sanitizeGlobals(state.globals);
+    substrates = Array.isArray(state.substrates) && state.substrates.length
+      ? state.substrates.map((s,i)=>sanitizeSubstrate(s,i))
+      : substrates;
+    subCounter = substrates.length;
+    renderAll(); refreshGlobalInputsFromState(); compute();
+  } catch(e){
+    showErrorBanner(`No se pudo cargar el escenario "${name}" (puede haber sido guardado con una versión anterior del simulador):\n${e.message}`);
+  }
+});
+$('btnDeleteScenario').addEventListener('click', ()=>{
+  const name = $('scenarioSelect').value;
+  if (!name){ alert('No hay ningún escenario seleccionado.'); return; }
+  if (!confirm(`¿Borrar el escenario "${name}"? Esta acción no se puede deshacer.`)) return;
+  const map = loadScenariosMap();
+  delete map[name];
+  saveScenariosMap(map);
+  refreshScenarioSelect();
+});
+$('btnExport').addEventListener('click', ()=>{
+  const results = compute();
+  let rows = [['Reactor','Carga (Tn/d)','TRH (d, m3 retirados/m3)','COV (kgSV/m3.d)','%ST mezcla','CH4 esperado (Nm3/d)','Biogas (Nm3/d)','Digerido retirado (m3/d)']];
+  REACTORS.forEach(r=>{
+    const d = results[r]; const vol = globals[`vol${r}`];
+    const trh = d.digeridoM3>0? vol/d.digeridoM3:0; const cov = d.svKg/vol; const stMix = d.massTn>0? d.stNum/d.massTn:0;
+    rows.push([r, d.massTn.toFixed(2), trh.toFixed(1), cov.toFixed(2), stMix.toFixed(1), d.ch4Est.toFixed(0), d.biogas.toFixed(0), d.digeridoM3.toFixed(1)]);
+  });
+  rows.push([]);
+  rows.push(['Sustrato','Total','Unidad','%ST','%SV','Potencial metanogenico','Costo (USD/Tn)','P1%','P2%','S1%','S2%']);
+  substrates.forEach(s=>{
+    rows.push([s.name, s.total.toFixed(2), s.unit, s.st, s.sv, s.potEstimado, s.costo||0, s.split.P1.toFixed(0), s.split.P2.toFixed(0), s.split.S1.toFixed(0), s.split.S2.toFixed(0)]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `escenario_biogas_${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+});
+$('btnAddSub').addEventListener('click', ()=>{
+  subCounter++;
+  substrates.push({id:'custom_'+subCounter, name:'Nuevo sustrato '+subCounter, unit:'Tn', st:20, sv:15, potEstimado:50, densidad:1, costo:0, total:0, max:50, split:{P1:25,P2:25,S1:25,S2:25}, hidden:true});
+  renderAll(); compute();
+});
+$('btnAddExistingSub').addEventListener('click', ()=>{
+  const id = $('addSubstrateSelect').value;
+  if (!id) return;
+  const s = substrates.find(x=>x.id===id);
+  if (s){ s.hidden = false; renderAll(); compute(); }
+});
+
+// ---------- INIT ----------
+bindGlobals();
+renderAll();
+refreshScenarioSelect();
+compute();
+</script>
+</body>
+</html>
