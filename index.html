@@ -195,7 +195,7 @@
     <div style="flex:1; min-width:280px;">
       <h1>🌱 Simulador Biogás y Digeridos AB Energía</h1>
       <p class="sub">Basado en tus cargas, potenciales metanogénicos, TRH y reparto real entre biodigestores. Movés las barras y el simulador recalcula biogás, CH4, digerido y generación eléctrica esperada por tanque, en tiempo real.</p>
-      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 10:00</p>
+      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 11:00</p>
     </div>
     <a href="https://abenergiasa.com/" target="_blank" rel="noopener" style="flex-shrink:0; display:flex; align-items:center; gap:10px; background:#ffffff; border:1px solid var(--border); border-radius:12px; padding:10px 16px; box-shadow:0 1px 3px rgba(69,69,69,.06); text-decoration:none;">
       <img src="https://abenergiasa.com/themes/ab-energia/assets/images/logo.png" alt="AB Energía S.A." style="height:34px; width:auto; display:block;">
@@ -1060,6 +1060,17 @@ function saveScenariosMap(map){
   try{ localStorage.setItem(SCENARIOS_KEY, JSON.stringify(map)); return true; }
   catch(e){ return false; }
 }
+// devuelve el nombre del escenario guardado más reciente (según savedAt), o null si no hay ninguno
+function getMostRecentScenarioName(map){
+  let best = null, bestTime = -Infinity;
+  Object.keys(map).forEach(name=>{
+    const t = Date.parse((map[name] && map[name].savedAt) || '');
+    const time = isFinite(t) ? t : 0;
+    if (time >= bestTime){ bestTime = time; best = name; }
+  });
+  return best;
+}
+
 function refreshScenarioSelect(selectName){
   const sel = $('scenarioSelect');
   const names = Object.keys(loadScenariosMap()).sort((a,b)=>a.localeCompare(b));
@@ -1145,9 +1156,28 @@ $('btnAddExistingSub').addEventListener('click', ()=>{
 });
 
 // ---------- INIT ----------
+// si hay al menos un escenario guardado, se carga automáticamente el más reciente (por fecha de guardado)
+let __initialScenarioName = null;
+try{
+  const __map = loadScenariosMap();
+  __initialScenarioName = getMostRecentScenarioName(__map);
+  if (__initialScenarioName){
+    const state = __map[__initialScenarioName];
+    globals = sanitizeGlobals(state.globals);
+    substrates = Array.isArray(state.substrates) && state.substrates.length
+      ? state.substrates.map((s,i)=>sanitizeSubstrate(s,i))
+      : substrates;
+    subCounter = substrates.length;
+  }
+}catch(e){
+  __initialScenarioName = null;
+  globals = JSON.parse(JSON.stringify(DEFAULT_GLOBALS));
+  substrates = JSON.parse(JSON.stringify(DEFAULT_SUBSTRATES));
+  showErrorBanner(`No se pudo cargar automáticamente el último escenario guardado, se muestran las cargas por defecto:\n${e.message}`);
+}
 bindGlobals();
 renderAll();
-refreshScenarioSelect();
+refreshScenarioSelect(__initialScenarioName);
 compute();
 </script>
 </body>
