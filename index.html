@@ -1063,14 +1063,13 @@ function saveScenariosMap(map){
 function refreshScenarioSelect(selectName){
   const sel = $('scenarioSelect');
   const names = Object.keys(loadScenariosMap()).sort((a,b)=>a.localeCompare(b));
-  if (names.length === 0){
-    sel.innerHTML = '<option value="">(sin escenarios guardados)</option>';
-    sel.disabled = true;
-  } else {
-    sel.disabled = false;
-    sel.innerHTML = names.map(n=>`<option value="${n}">${n}</option>`).join('');
-    if (selectName && names.includes(selectName)) sel.value = selectName;
-  }
+  // siempre hay una opción neutra primero: al entrar a la página (o después de borrar un escenario)
+  // lo que se ve en pantalla son las cargas actuales/por defecto, no ningún escenario guardado —
+  // esta opción evita que el desplegable muestre por error un escenario como "seleccionado"
+  // cuando en realidad no se cargó ninguno.
+  const placeholder = '<option value="">— cargas actuales (sin guardar) —</option>';
+  sel.innerHTML = placeholder + names.map(n=>`<option value="${n}">${n}</option>`).join('');
+  sel.value = (selectName && names.includes(selectName)) ? selectName : '';
 }
 
 $('btnSave').addEventListener('click', ()=>{
