@@ -154,10 +154,10 @@
     background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:7px 10px; margin-bottom:6px;
     display:flex; align-items:center; gap:10px;
   }
-  .gen-row .gen-name{flex:1 1 auto; min-width:78px; font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .gen-row .gen-num{flex:0 0 74px;}
+  .gen-row .gen-name{flex:1 1 auto; min-width:70px; font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .gen-row .gen-num{flex:0 0 68px;}
   .gen-row .gen-unit{flex:0 0 26px; font-size:10.5px; color:var(--muted);}
-  .gen-row .gen-contrib{flex:0 0 auto; white-space:nowrap; font-size:11px;}
+  .gen-row .gen-unit-mo{flex:0 0 42px; font-size:10.5px; color:var(--muted);}
   .gen-row .gen-remove{flex:0 0 auto; padding:2px 6px;}
   input[type=number].gen-num{padding:4px 5px; font-size:13px; text-align:center;}
 
@@ -195,7 +195,7 @@
     <div style="flex:1; min-width:280px;">
       <h1>🌱 Simulador Biogás y Digeridos AB Energía</h1>
       <p class="sub">Basado en tus cargas, potenciales metanogénicos, TRH y reparto real entre biodigestores. Movés las barras y el simulador recalcula biogás, CH4, digerido y generación eléctrica esperada por tanque, en tiempo real.</p>
-      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 11:30</p>
+      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 12:00</p>
     </div>
     <a href="https://abenergiasa.com/" target="_blank" rel="noopener" style="flex-shrink:0; display:flex; align-items:center; gap:10px; background:#ffffff; border:1px solid var(--border); border-radius:12px; padding:10px 16px; box-shadow:0 1px 3px rgba(69,69,69,.06); text-decoration:none;">
       <img src="https://abenergiasa.com/themes/ab-energia/assets/images/logo.png" alt="AB Energía S.A." style="height:34px; width:auto; display:block;">
@@ -558,12 +558,15 @@ function renderGenSubstrates(){
       <span class="gen-name" title="${s.name}">${s.name}</span>
       <input type="number" class="gen-total-num gen-num" min="0" max="${s.max*3}" step="0.1" value="${s.total}">
       <span class="gen-unit">${s.unit}/d</span>
-      <span class="pill gen-contrib">— Nm³ CH4/d</span>
+      <input type="number" class="gen-monthly-num gen-num" min="0" step="0.1" value="${(s.total*30).toFixed(1)}">
+      <span class="gen-unit-mo">${s.unit}/mes</span>
       <button class="secondary small gen-remove" data-action="remove-gen" title="Quitar de la carga activa (se puede volver a agregar desde el desplegable)">✕</button>
     `;
     container.appendChild(row);
-    const num = row.querySelector('.gen-total-num');
-    num.addEventListener('input', e=>{ s.total = parseFloat(e.target.value)||0; compute(); });
+    const numDaily = row.querySelector('.gen-total-num');
+    const numMonthly = row.querySelector('.gen-monthly-num');
+    numDaily.addEventListener('input', e=>{ s.total = parseFloat(e.target.value)||0; compute(); });
+    numMonthly.addEventListener('input', e=>{ s.total = (parseFloat(e.target.value)||0)/30; compute(); });
     row.querySelector('[data-action=remove-gen]').addEventListener('click', ()=>{ s.hidden = true; renderAll(); compute(); });
   });
   refreshAddSubstrateSelect();
@@ -632,8 +635,10 @@ function refreshGenFromTotals(){
   document.querySelectorAll('#gen-substrates .gen-row').forEach(row=>{
     const s = substrates.find(x=>x.id===row.dataset.subId);
     if (!s) return;
-    const num = row.querySelector('.gen-total-num');
-    if (document.activeElement !== num) num.value = s.total;
+    const numDaily = row.querySelector('.gen-total-num');
+    const numMonthly = row.querySelector('.gen-monthly-num');
+    if (document.activeElement !== numDaily) numDaily.value = s.total;
+    if (numMonthly && document.activeElement !== numMonthly) numMonthly.value = (s.total*30).toFixed(1);
   });
 }
 
@@ -831,10 +836,8 @@ function compute(){
 
   const acc = {};
   REACTORS.forEach(r=> acc[r] = { massTn:0, ch4Est:0, svKg:0, stNum:0 });
-  const subContrib = {}; // CH4 esperado (Nm3/d) aportado por cada sustrato, ya con rendimiento aplicado
 
   substrates.forEach(s=>{
-    subContrib[s.id] = 0;
     if (s.hidden) return;
     REACTORS.forEach(r=>{
       const qtyNative = s.total * (s.split[r]/100);
@@ -844,7 +847,6 @@ function compute(){
       acc[r].ch4Est += qtyNative * s.potEstimado;
       acc[r].svKg += massTn*1000*(s.sv/100);
       acc[r].stNum += massTn*s.st;
-      subContrib[s.id] += qtyNative * s.potEstimado * rendFrac;
     });
   });
 
@@ -944,7 +946,6 @@ function compute(){
   safeCall(()=>renderGenTotals(results, efFrac), 'Generación esperada');
   safeCall(renderCostoDieta, 'Costo de la dieta');
   safeCall(()=>renderDigeridoBoxes(digeridoStats), 'Generación de digerido esperado');
-  safeCall(()=>updateGenContribReadouts(subContrib), 'Aporte de CH4 por sustrato');
   safeCall(refreshOpsFromTotals, 'Sincronización de reparto (Parámetros operativos)');
   safeCall(refreshGenFromTotals, 'Sincronización de cargas (Simulador de generación)');
   safeCall(()=>{
@@ -961,14 +962,6 @@ function getSubstrateTotalTn(id){
 }
 
 function fmt(n, d=1){ return isFinite(n) ? n.toLocaleString('es-AR', {minimumFractionDigits:d, maximumFractionDigits:d}) : '0'; }
-
-function updateGenContribReadouts(subContrib){
-  document.querySelectorAll('#gen-substrates .gen-row').forEach(row=>{
-    const id = row.dataset.subId;
-    const el = row.querySelector('.gen-contrib');
-    if (el) el.textContent = `${fmt(subContrib[id]||0,0)} Nm³ CH4/d`;
-  });
-}
 
 // TRH = m3 RETIRADOS del reactor / volumen del reactor (no cargados/volumen),
 // porque lo que sale depende de cuánta masa se convirtió en biogás según la actividad metanogénica.
