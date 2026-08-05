@@ -195,7 +195,7 @@
     <div style="flex:1; min-width:280px;">
       <h1>🌱 Simulador Biogás y Digeridos AB Energía</h1>
       <p class="sub">Basado en tus cargas, potenciales metanogénicos, TRH y reparto real entre biodigestores. Movés las barras y el simulador recalcula biogás, CH4, digerido y generación eléctrica esperada por tanque, en tiempo real.</p>
-      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-07-27 12:30</p>
+      <p style="color:var(--muted); font-size:10.5px; margin:-14px 0 18px 0;">versión del archivo: 2026-08-05 13:00</p>
     </div>
     <a href="https://abenergiasa.com/" target="_blank" rel="noopener" style="flex-shrink:0; display:flex; align-items:center; gap:10px; background:#ffffff; border:1px solid var(--border); border-radius:12px; padding:10px 16px; box-shadow:0 1px 3px rgba(69,69,69,.06); text-decoration:none;">
       <img src="https://abenergiasa.com/themes/ab-energia/assets/images/logo.png" alt="AB Energía S.A." style="height:34px; width:auto; display:block;">
@@ -490,6 +490,16 @@ function sanitizeSubstrate(s, idx){
   const merged = Object.assign({}, base, s||{});
   merged.split = Object.assign({P1:25,P2:25,S1:25,S2:25}, merged.split||{});
   return merged;
+}
+
+// cuando se carga un escenario guardado (que puede haberse guardado con una versión anterior del
+// simulador, antes de que existiera algún sustrato nuevo del catálogo por defecto), esta función
+// agrega al final los sustratos de DEFAULT_SUBSTRATES que falten, para que no "desaparezcan" al
+// cargar un escenario viejo. Los sustratos que el escenario sí tenía guardados no se tocan.
+function mergeInMissingDefaultSubstrates(loadedSubstrates){
+  const existingIds = new Set(loadedSubstrates.map(s=>s.id));
+  const missing = DEFAULT_SUBSTRATES.filter(d=>!existingIds.has(d.id)).map(d=>JSON.parse(JSON.stringify(d)));
+  return loadedSubstrates.concat(missing);
 }
 
 const $ = (id) => document.getElementById(id);
@@ -1098,7 +1108,7 @@ $('scenarioSelect').addEventListener('change', ()=>{
   try{
     globals = sanitizeGlobals(state.globals);
     substrates = Array.isArray(state.substrates) && state.substrates.length
-      ? state.substrates.map((s,i)=>sanitizeSubstrate(s,i))
+      ? mergeInMissingDefaultSubstrates(state.substrates.map((s,i)=>sanitizeSubstrate(s,i)))
       : substrates;
     subCounter = substrates.length;
     renderAll(); refreshGlobalInputsFromState(); compute();
@@ -1157,7 +1167,7 @@ try{
     const state = __map[__initialScenarioName];
     globals = sanitizeGlobals(state.globals);
     substrates = Array.isArray(state.substrates) && state.substrates.length
-      ? state.substrates.map((s,i)=>sanitizeSubstrate(s,i))
+      ? mergeInMissingDefaultSubstrates(state.substrates.map((s,i)=>sanitizeSubstrate(s,i)))
       : substrates;
     subCounter = substrates.length;
   }
